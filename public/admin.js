@@ -29,6 +29,38 @@ document.addEventListener("DOMContentLoaded", () => {
   const adminWishes = document.getElementById("admin-wishes");
   const wishCount = document.getElementById("wish-count");
 
+  const adminTabs = document.querySelectorAll(".admin-tab");
+  const tabPanels = document.querySelectorAll("[data-tab-panel]");
+
+  function setActiveTab(tabName) {
+    adminTabs.forEach((tab) => {
+      const isActive = tab.dataset.tab === tabName;
+      tab.classList.toggle("active", isActive);
+      tab.setAttribute("aria-selected", String(isActive));
+    });
+    tabPanels.forEach((panel) => {
+      panel.classList.toggle("hidden", panel.dataset.tabPanel !== tabName);
+    });
+    try {
+      sessionStorage.setItem("admin_active_tab", tabName);
+    } catch {
+    }
+  }
+
+  adminTabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      setActiveTab(tab.dataset.tab);
+    });
+  });
+
+  try {
+    const savedTab = sessionStorage.getItem("admin_active_tab");
+    if (savedTab && document.querySelector(`.admin-tab[data-tab="${savedTab}"]`)) {
+      setActiveTab(savedTab);
+    }
+  } catch {
+  }
+
   let allGuests = [];
   let activeFilter = "all";
   let searchQuery = "";

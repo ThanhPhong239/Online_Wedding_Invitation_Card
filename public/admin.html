@@ -151,6 +151,19 @@
         </div>
       </section>
 
+      <nav class="admin-tabs" role="tablist" aria-label="Điều hướng quản trị">
+        <button type="button" class="admin-tab active" role="tab" aria-selected="true" data-tab="create">
+          Tạo link thiệp
+        </button>
+        <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="guests">
+          Sao chép link khách mời
+        </button>
+        <button type="button" class="admin-tab" role="tab" aria-selected="false" data-tab="wishes">
+          Lời chúc từ khách
+        </button>
+      </nav>
+
+      <div class="tab-panel" data-tab-panel="create">
       <section class="admin-card">
         <div class="card-heading">
           <div>
@@ -232,6 +245,9 @@
         </div>
       </section>
 
+      </div>
+
+      <div class="tab-panel hidden" data-tab-panel="guests">
       <section class="admin-card">
         <div class="card-heading card-heading-row">
           <div>
@@ -278,6 +294,9 @@
         </div>
       </section>
 
+      </div>
+
+      <div class="tab-panel hidden" data-tab-panel="wishes">
       <section class="admin-card">
         <div class="card-heading card-heading-row">
           <div>
@@ -289,6 +308,7 @@
 
         <div id="admin-wishes" class="admin-wishes"></div>
       </section>
+      </div>
     </main>
   </section>
 
