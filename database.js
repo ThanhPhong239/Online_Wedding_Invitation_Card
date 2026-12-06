@@ -25,7 +25,7 @@ const pool = mysql.createPool({
   database: process.env.DB_NAME || "wedding",
   ssl: tls ? { rejectUnauthorized: true, verifyIdentity: true, ...(ca ? { ca } : {}) } : undefined,
   connectionLimit,
-  // Queue in the application so timed-out waiters can actually be removed.
+
   waitForConnections: false,
   connectTimeout: positiveInt(process.env.DB_CONNECT_TIMEOUT_MS, 3000),
   maxIdle,
@@ -60,7 +60,7 @@ function leave() {
   const waiter = waiters.shift();
   if (waiter) {
     clearTimeout(waiter.timer);
-    waiter.resolve(); // transfer this slot, never exceed connectionLimit
+    waiter.resolve();
   } else active--;
 }
 
@@ -80,7 +80,7 @@ module.exports = {
         connection.destroy();
         destroyed = true;
       }
-      // Do not retry writes: a timeout may occur after MySQL committed them.
+
       throw error;
     } finally {
       if (connection && !destroyed) connection.release();

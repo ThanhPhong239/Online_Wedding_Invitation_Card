@@ -1,9 +1,6 @@
 document.addEventListener("DOMContentLoaded", () => {
   "use strict";
 
-  /* =========================================================
-     1. ĐỌC CẤU HÌNH CÁ NHÂN HÓA & GIÁ TRỊ DỰ PHÒNG AN TOÀN
-     ========================================================= */
   const DEFAULT_CONFIG = {
     couple: {
       groomName: "Ngọc Long",
@@ -96,13 +93,10 @@ document.addEventListener("DOMContentLoaded", () => {
       if (typeof localStorage === "undefined") return;
       localStorage.setItem(key, val);
     } catch {
-      // Bỏ qua nếu chế độ ẩn danh chặn localStorage
+
     }
   }
 
-  /* =========================================================
-     2. THAM CHIẾU DOM & TIỆN ÍCH TOAST
-     ========================================================= */
   const toastBox = document.getElementById("toastBox");
   let toastTimer = null;
 
@@ -167,9 +161,6 @@ document.addEventListener("DOMContentLoaded", () => {
     wishFormFeedback.hidden = false;
   }
 
-  /* =========================================================
-     3. ÁP DỤNG DỮ LIỆU TỪ WEDDING_CONFIG VÀO GIAO DIỆN
-     ========================================================= */
   const c = CONFIG.couple;
   if (typeof document.title === "string") {
     document.title = `${c.groomName} & ${c.brideName} — Thiệp Cưới ${c.weddingDateCompact}`;
@@ -228,7 +219,6 @@ document.addEventListener("DOMContentLoaded", () => {
     musicEl.src = CONFIG.music.src;
   }
 
-  /* --- Render Ô 03: Timeline 4 mốc --- */
   if (timelineList && CONFIG.timeline.length) {
     timelineList.innerHTML = CONFIG.timeline
       .map((item, idx) => {
@@ -257,7 +247,6 @@ document.addEventListener("DOMContentLoaded", () => {
       .join("");
   }
 
-  /* --- Render Ô 04: Tiệc Cưới & Bản Đồ --- */
   function openMapModal(info) {
     if (!mapModal) return;
     setText("mapModalTitle", info.mapTitle || `${info.tag} — ${info.venue}`);
@@ -305,7 +294,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  /* --- Render Ô 05: Album Ảnh Polaroid & Lightbox --- */
   function buildArtFallbackSVG(title, subtitle, colors) {
     const c1 = (colors && colors[0]) || "#722F37";
     const c2 = (colors && colors[1]) || "#C5A880";
@@ -454,7 +442,6 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   }
 
-  /* --- Render Ô 06: Hộp Mừng Cưới QR & Sao Chép STK --- */
   function buildStylizedQrSVG(accentCorner, label) {
     const tlFill = accentCorner === "top-left" ? "#722F37" : "#2C3639";
     const trFill = accentCorner === "top-right" ? "#722F37" : "#2C3639";
@@ -490,7 +477,7 @@ document.addEventListener("DOMContentLoaded", () => {
         showToast(successMsg);
         return;
       } catch {
-        // Fallback bên dưới cho trình duyệt nhúng Zalo/Messenger
+
       }
     }
     try {
@@ -540,9 +527,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  /* =========================================================
-     4. ĐĨA THAN NHẠC NỀN (YOUTUBE LINK / MP3 THẬT / WEB AUDIO FALLBACK)
-     ========================================================= */
   let audioCtx = null;
   let isMusicPlaying = false;
   let usingSynthFallback = false;
@@ -550,7 +534,6 @@ document.addEventListener("DOMContentLoaded", () => {
   let noteStep = 0;
   let mp3Failed = false;
 
-  // Hỗ trợ phát nhạc từ link YouTube ẩn (youtube.com/watch?v=..., youtu.be/..., shorts/..., hoặc ID 11 ký tự)
   function extractYouTubeId(input) {
     if (typeof input !== "string") return "";
     const trimmed = input.trim();
@@ -614,7 +597,7 @@ document.addEventListener("DOMContentLoaded", () => {
                   ytPlayer.setVolume?.(100);
                   ytPlayer.playVideo();
                 } catch {
-                  // ignore
+
                 }
               }
             },
@@ -717,7 +700,7 @@ document.addEventListener("DOMContentLoaded", () => {
       osc.stop(now + 1.5);
       overtone.stop(now + 0.7);
     } catch {
-      // Bỏ qua nếu trình duyệt chặn Web Audio
+
     }
   }
 
@@ -771,7 +754,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (showNotification) showToast("Đang phát nhạc nền lễ cưới ♫");
         return;
       } catch {
-        // Chuyển sang Web Audio API bên dưới
+
       }
     }
 
@@ -792,7 +775,7 @@ document.addEventListener("DOMContentLoaded", () => {
           ytPlayer.setVolume?.(100);
           ytPlayer.playVideo();
         } catch {
-          // fallback if playVideo throws
+
         }
       }
       if (showNotification) showToast("Đang phát nhạc nền YouTube ♫");
@@ -808,14 +791,14 @@ document.addEventListener("DOMContentLoaded", () => {
       try {
         ytPlayer.pauseVideo();
       } catch {
-        // ignore
+
       }
     }
     if (musicEl && typeof musicEl.pause === "function") {
       try {
         musicEl.pause();
       } catch {
-        // ignore
+
       }
     }
     usingSynthFallback = false;
@@ -833,9 +816,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  /* =========================================================
-     5. PHẦN 1: INTRO CÁNH CỬA TÁCH ĐÔI 3D
-     ========================================================= */
   let doorsOpened = false;
   let openedAt = 0;
 
@@ -880,9 +860,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  /* =========================================================
-     6. OBSERVER 7 Ô THIỆP & TIMELINE ĐỘNG
-     ========================================================= */
   const cards = Array.from(document.querySelectorAll(".wedding-card"));
   const timelineItems = Array.from(document.querySelectorAll("[data-tl-item]"));
 
@@ -931,7 +908,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  /* --- Ô 02: Đồng hồ đếm ngược --- */
   const targetWeddingTime = new Date(c.weddingIso).getTime();
   const cdDays = document.getElementById("cdDays");
   const cdHours = document.getElementById("cdHours");
@@ -956,7 +932,6 @@ document.addEventListener("DOMContentLoaded", () => {
   updateCountdown();
   setInterval(updateCountdown, 1000);
 
-  /* --- Ô 03: Trục dọc Timeline tự vẽ --- */
   function updateTimelineAxisProgress() {
     if (!timelineContainer || !timelineAxisFill) return;
     const rect = timelineContainer.getBoundingClientRect?.();
@@ -971,9 +946,6 @@ document.addEventListener("DOMContentLoaded", () => {
       : `scaleY(${progress.toFixed(3)})`;
   }
 
-  /* =========================================================
-     7. Ô 07: SỔ LƯU BÚT 3 KIỂU + KẾT NỐI API MYSQL / LOCALSTORAGE
-     ========================================================= */
   const pathParts = (window.location?.pathname || "/").split("/").filter(Boolean);
   let token = null;
   if (pathParts.length >= 2 && pathParts[0] === "invite") {
@@ -1004,7 +976,6 @@ document.addEventListener("DOMContentLoaded", () => {
     };
   }
 
-  // Khởi tạo dữ liệu lời chúc ban đầu
   function loadLocalWishes() {
     try {
       const raw = safeStorageGet(LOCAL_WISHES_KEY);
@@ -1023,7 +994,6 @@ document.addEventListener("DOMContentLoaded", () => {
     return token ? apiWishes : localWishes;
   }
 
-  /* --- SỔ GIẤY LẬT TRANG 3D --- */
   const bookStaticLeft = document.getElementById("bookStaticLeft");
   const bookStaticRight = document.getElementById("bookStaticRight");
   const bookSheetsContainer = document.getElementById("bookSheetsContainer");
@@ -1166,9 +1136,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  /* =========================================================
-     8. TÍCH HỢP API MYSQL (/api/invite/:token) & SMART POLLING
-     ========================================================= */
   let inviteLoading = false;
   let inviteLoaded = false;
   let inviteInvalid = false;
@@ -1345,7 +1312,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  /* --- Xử lý xác nhận tham dự (RSVP) 1 chạm --- */
   async function confirmAttendance(attendance) {
     if (attendanceBusy) return;
     attendanceInteracted = true;
@@ -1395,7 +1361,6 @@ document.addEventListener("DOMContentLoaded", () => {
   if (attendanceYesBtn) attendanceYesBtn.addEventListener("click", () => confirmAttendance("yes"));
   if (attendanceNoBtn) attendanceNoBtn.addEventListener("click", () => confirmAttendance("no"));
 
-  /* --- Xử lý gửi lời chúc mới (Đồng bộ Sổ Lưu Bút 3D + Pháo giấy) --- */
   if (rsvpForm) {
     rsvpForm.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -1411,7 +1376,6 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      // Chế độ bản xem trước / không có token -> Lưu vào localStorage (tối đa 3 lời chúc)
       if (!token) {
         if (localWishes.length >= 3) {
           showFormFeedback("Mỗi khách mời chỉ được gửi tối đa 3 lời chúc.");
@@ -1438,7 +1402,6 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      // Chế độ có token khách mời -> Kết nối API MySQL thật
       submittingWish = true;
       if (btnSubmitWish) btnSubmitWish.disabled = true;
       showFormFeedback("");
@@ -1482,9 +1445,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  /* =========================================================
-     9. CANVAS CÁNH HOA HỒNG RƠI 3 LỚP CHIỀU SÂU & PHÁO GIẤY
-     ========================================================= */
   const ambientCanvas = document.getElementById("ambientCanvas");
   const confettiCanvas = document.getElementById("confettiCanvas");
   const ambientCtx = ambientCanvas?.getContext ? ambientCanvas.getContext("2d") : null;
@@ -1615,7 +1575,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const midCount = isMobile ? 12 : 20;
     const fgCount = isMobile ? 4 : 6;
 
-    // 1. Lớp xa (nhỏ, mờ 1.8px, rơi rất chậm)
     for (let i = 0; i < farCount; i++) {
       ambientParticles.push({
         layer: 0,
@@ -1636,7 +1595,6 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    // 2. Lớp giữa (vừa, mờ 1.0px, chao lật 3D theo scaleY)
     for (let j = 0; j < midCount; j++) {
       ambientParticles.push({
         layer: 1,
@@ -1657,7 +1615,6 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    // 3. Lớp tiền cảnh (lớn, mờ bokeh 4.8px, alpha thấp không che chữ)
     for (let k = 0; k < fgCount; k++) {
       ambientParticles.push({
         layer: 2,
@@ -1789,9 +1746,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  /* =========================================================
-     10. SỰ KIỆN BÀN PHÍM, CUỘN TRANG, RESIZE & VISIBILITY
-     ========================================================= */
   document.addEventListener("keydown", (e) => {
     if (lightboxModal && lightboxModal.classList.contains("is-open")) {
       if (e.key === "Escape") closeLightbox();
@@ -1836,7 +1790,6 @@ document.addEventListener("DOMContentLoaded", () => {
     { passive: true }
   );
 
-  /* --- Khởi chạy toàn bộ thành phần --- */
   resizeCanvases(true);
   if (!prefersReducedMotion()) {
     initRosePetalSprites();

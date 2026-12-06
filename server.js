@@ -19,12 +19,8 @@ const ADMIN_PATH = rawAdminPath && !["api", "invite"].includes(rawAdminPath.toLo
   ? `/${rawAdminPath}`
   : "/admin";
 
-// One bounded TLS pool serves application queries and admin sessions.
 const db = require("./database");
 
-// =====================================================
-// IN-MEMORY RATE LIMITER (PER WARM INSTANCE)
-// =====================================================
 const rateLimitMap = new Map();
 function checkRateLimit(key, limit, windowMs) {
   const now = Date.now();
@@ -62,9 +58,6 @@ function buildInviteLink(req, token) {
   return `${base}/invite/${token}`;
 }
 
-// =====================================================
-// GLOBAL SECURITY & PARSER MIDDLEWARES
-// =====================================================
 app.use((req, res, next) => {
   res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -75,7 +68,6 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: "16kb" }));
 app.use(express.urlencoded({ extended: false, limit: "16kb" }));
 
-// Block direct /guests.html, /admin.html, and legacy /admin when ADMIN_PATH is customized
 const NOT_FOUND_HTML_PATH = path.join(PUBLIC_DIR, "404.html");
 
 function sendNotFoundPage(res) {
@@ -96,7 +88,6 @@ app.use((req, res, next) => {
   next();
 });
 
-// Static files with Cache-Control headers (0 in development to prevent stale browser cache)
 app.use(
   express.static(PUBLIC_DIR, {
     maxAge: process.env.NODE_ENV === "production" ? "1d" : 0,
@@ -111,10 +102,6 @@ app.use(
   })
 );
 
-// =====================================================
-// PRE-DB API RATE LIMITING & TOKEN VALIDATION
-// Protects MySQL pool & session store from flood traffic
-// =====================================================
 app.param("token", (req, res, next, token) => {
   if (req.path.startsWith("/api/") && !/^[a-f0-9]{32}$/i.test(token)) {
     return res.status(404).json({ success: false, message: "Link thiệp không hợp lệ." });
@@ -158,10 +145,6 @@ app.use("/api", (req, res, next) => {
   next();
 });
 
-// =====================================================
-// SESSION STORE (ISOLATED ONLY TO ADMIN ROUTES)
-// =====================================================
-// Initialize the session table lazily; opening a static invitation never queries DB.
 const sessionStore = new MySQLStore({
   createDatabaseTable: false,
   clearExpired: false,
@@ -196,11 +179,10 @@ const adminSession = session({
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
-    maxAge: 1000 * 60 * 60 * 24 * 7 // 7 days
+    maxAge: 1000 * 60 * 60 * 24 * 7
   }
 });
 
-// Attach session ONLY to admin API routes to avoid MySQL query overhead for guests
 app.use("/api/admin", ensureSessionTable, adminSession);
 
 function requireAdmin(req, res, next) {
@@ -213,9 +195,6 @@ function requireAdmin(req, res, next) {
   });
 }
 
-// =====================================================
-// HEALTH CHECK
-// =====================================================
 app.get("/api/health", async (req, res) => {
   try {
     await db.query("SELECT 1");
@@ -233,9 +212,6 @@ app.get("/api/health", async (req, res) => {
   }
 });
 
-// =====================================================
-// ADMIN AUTH APIS
-// =====================================================
 app.post("/api/admin/login", async (req, res) => {
   try {
     const username = sanitizeText(req.body?.username);
@@ -303,9 +279,6 @@ app.post("/api/admin/logout", (req, res) => {
   });
 });
 
-// =====================================================
-// ADMIN GUEST MANAGEMENT APIS
-// =====================================================
 app.get("/api/admin/guests", requireAdmin, async (req, res) => {
   try {
     const [rows] = await db.query(`
@@ -368,7 +341,6 @@ app.post("/api/admin/guests", requireAdmin, async (req, res) => {
   }
 });
 
-// High-throughput batch guest creation (1 query per chunk instead of N serial requests)
 app.post("/api/admin/guests/bulk", requireAdmin, async (req, res) => {
   try {
     const rawNames = req.body?.names;
@@ -449,9 +421,6 @@ app.delete("/api/admin/guests/:id", requireAdmin, async (req, res) => {
   }
 });
 
-// =====================================================
-// ADMIN WISH MANAGEMENT APIS
-// =====================================================
 app.get("/api/admin/wishes", requireAdmin, async (req, res) => {
   try {
     const [rows] = await db.query(`
@@ -492,13 +461,8 @@ app.delete("/api/admin/wishes/:id", requireAdmin, async (req, res) => {
   }
 });
 
-// =====================================================
-// PUBLIC INVITATION APIS (STATELESS & HIGH PERFORMANCE)
-// =====================================================
 const WISH_PAGE_SIZE = 50;
 
-// One round trip and one connection: an invalid token returns no rows; a valid
-// invitation without wishes returns its guest with a NULL wish_id.
 async function readInvitation(token, before) {
   const [rows] = await db.query(`
     SELECT g.id, g.name, g.attendance,
@@ -543,7 +507,6 @@ app.get("/api/invite/:token", async (req, res, next) => {
   }
 });
 
-// Read current wishes; no cross-instance cache invalidation is required.
 app.get("/api/invite/:token/wishes", async (req, res, next) => {
   try {
     const token = req.params.token;
@@ -568,7 +531,6 @@ app.get("/api/invite/:token/wishes", async (req, res, next) => {
   }
 });
 
-// SUBMIT WISH
 app.post("/api/invite/:token/wishes", async (req, res, next) => {
   try {
     const token = req.params.token;
@@ -642,7 +604,6 @@ app.post("/api/invite/:token/wishes", async (req, res, next) => {
   }
 });
 
-// CONFIRM ATTENDANCE (RSVP)
 app.post("/api/invite/:token/attendance", async (req, res, next) => {
   try {
     const token = req.params.token;
@@ -681,9 +642,6 @@ app.post("/api/invite/:token/attendance", async (req, res, next) => {
   }
 });
 
-// =====================================================
-// FRONTEND PAGE ROUTES (WITH DYNAMIC OPEN GRAPH TAGS)
-// =====================================================
 const GUESTS_HTML_PATH = path.join(PUBLIC_DIR, "guests.html");
 
 function escapeHtmlAttr(str) {
@@ -742,7 +700,7 @@ app.get("/invite/:token", async (req, res) => {
     }
     if (rows[0].name) guestName = rows[0].name;
   } catch {
-    // Fall back to default Open Graph metadata if DB is temporarily unavailable
+
   }
   return sendGuestPage(req, res, guestName);
 });
@@ -751,7 +709,6 @@ app.get("/", (req, res) => {
   return sendNotFoundPage(res);
 });
 
-// 404 API Handler
 app.use("/api", (req, res) => {
   return res.status(404).json({
     success: false,
@@ -759,15 +716,10 @@ app.use("/api", (req, res) => {
   });
 });
 
-// 404 Page Handler for any other unknown route
 app.use((req, res) => {
   return sendNotFoundPage(res);
 });
 
-// =====================================================
-// GLOBAL EXPRESS JSON ERROR HANDLER
-// Ensures the server NEVER returns HTML on /api errors
-// =====================================================
 app.use((err, req, res, next) => {
   if (res.headersSent) {
     return next(err);
@@ -781,7 +733,7 @@ app.use((err, req, res, next) => {
   const status = err.type === "entity.too.large" ? 413 :
     err.type === "entity.parse.failed" || err instanceof URIError ? 400 : unavailable ? 503 : 500;
   if (status === 503) res.setHeader("Retry-After", "3");
-  // Expected overload must not produce two full stack traces per rejected read.
+
   if (status === 500) console.error("GLOBAL SERVER ERROR:", err);
   return res.status(status).json({
     success: false,
@@ -792,9 +744,6 @@ app.use((err, req, res, next) => {
   });
 });
 
-// =====================================================
-// START SERVER (WHEN EXECUTED DIRECTLY)
-// =====================================================
 if (require.main === module) {
   const os = require("os");
   const server = app.listen(PORT, () => {

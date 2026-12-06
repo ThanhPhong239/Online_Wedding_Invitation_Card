@@ -1,6 +1,4 @@
-/* =========================================================
-   MODERN ROMANTIC / EDITORIAL LUXURY — DESIGN SYSTEM & TOKENS
-   ========================================================= */
+
 :root {
   --bg-cream: #FAF7F2;
   --bg-cream-dark: #F1EAE0;
@@ -75,9 +73,6 @@ img {
   text-align: center;
 }
 
-/* =========================================================
-   CANVAS HIỆU ỨNG CÁNH HOA HỒNG RƠI & PHÁO GIẤY
-   ========================================================= */
 #ambientCanvas,
 #confettiCanvas {
   position: fixed;
@@ -96,9 +91,6 @@ img {
   z-index: 120;
 }
 
-/* =========================================================
-   PHẦN 1: INTRO CÁNH CỬA TÁCH ĐÔI 3D (SPLIT DOORS)
-   ========================================================= */
 .intro-overlay {
   position: fixed;
   inset: 0;
@@ -138,7 +130,6 @@ img {
   box-shadow: inset 18px 0 36px -22px rgba(44, 54, 57, 0.22);
 }
 
-/* Khung chỉ phào cổ điển trên mỗi cánh cửa */
 .door-frame {
   position: absolute;
   inset: 24px;
@@ -185,7 +176,6 @@ img {
   box-shadow: -24px 0 60px rgba(44, 54, 57, 0.35);
 }
 
-/* Huy hiệu tròn chính giữa */
 .crest-trigger {
   position: absolute;
   top: 50%;
@@ -315,9 +305,6 @@ img {
   background: var(--burgundy-dark);
 }
 
-/* =========================================================
-   ĐĨA THAN NHẠC NỀN GÓC DƯỚI PHẢI (Z-INDEX: 90)
-   ========================================================= */
 .music-disc-btn {
   position: fixed;
   right: 18px;
@@ -397,9 +384,6 @@ img {
   }
 }
 
-/* =========================================================
-   PHẦN 2: BỐ CỤC CHÍNH & 7 Ô ĐỘC LẬP (CARDS)
-   ========================================================= */
 .wedding-main {
   position: relative;
   z-index: 10;
@@ -493,11 +477,6 @@ img {
   margin: 16px auto;
 }
 
-/* =========================================================
-   HIỆU ỨNG XUẤT HIỆN RIÊNG CỦA 7 Ô (SCROLL REVEAL)
-   ========================================================= */
-
-/* Ô 01: Vén màn & Zoom-out */
 .anim-card-1 {
   opacity: 0;
   clip-path: inset(0 0 18% 0 round 28px);
@@ -510,7 +489,6 @@ img {
   transform: scale(1);
 }
 
-/* Ô 02: Lật 3D nhẹ */
 .anim-card-2 {
   opacity: 0;
   transform: perspective(1200px) rotateX(14deg) translateY(36px);
@@ -522,7 +500,6 @@ img {
   transform: perspective(1200px) rotateX(0deg) translateY(0);
 }
 
-/* Ô 03: Trượt lên mượt mà mở sân khấu Timeline */
 .anim-card-3 {
   opacity: 0;
   transform: translateY(42px);
@@ -533,7 +510,6 @@ img {
   transform: translateY(0);
 }
 
-/* Ô 04: Nảy đàn hồi */
 .anim-card-4 {
   opacity: 0;
   transform: scale(0.92) translateY(38px);
@@ -544,7 +520,6 @@ img {
   transform: scale(1) translateY(0);
 }
 
-/* Ô 05: Rải ảnh Polaroid xoay góc nhẹ */
 .anim-card-5 {
   opacity: 0;
   transform: translateY(30px);
@@ -555,7 +530,6 @@ img {
   transform: translateY(0);
 }
 
-/* Ô 06: Tách đôi 2 thẻ QR từ giữa ra 2 bên */
 .anim-card-6 {
   opacity: 0;
   transform: translateY(24px);
@@ -581,7 +555,6 @@ img {
   transform: translateX(0) scale(1);
 }
 
-/* Ô 07: Rõ dần từ mờ ảo */
 .anim-card-7 {
   opacity: 0;
   filter: blur(10px);
@@ -594,9 +567,6 @@ img {
   transform: translateY(0);
 }
 
-/* =========================================================
-   Ô 01: HERO BANNER
-   ========================================================= */
 .hero-card {
   padding: 0;
   min-height: 520px;
@@ -708,9 +678,6 @@ img {
   font-weight: 300;
 }
 
-/* =========================================================
-   Ô 02: LỜI NGỎ & ĐẾM NGƯỢC
-   ========================================================= */
 .invite-guest-banner {
   display: inline-flex;
   flex-direction: column;
@@ -789,9 +756,6 @@ img {
   margin-top: 6px;
 }
 
-/* =========================================================
-   Ô 03: CHUYỆN TÌNH YÊU - TIMELINE ĐỘNG
-   ========================================================= */
 .timeline-container {
   position: relative;
   margin-top: 34px;
@@ -937,8 +901,6 @@ img {
   font-weight: 300;
 }
 
-/* 4 HIỆU ỨNG RIÊNG BIỆT CHO 4 MỐC TIMELINE */
-/* Mốc 1: Trượt nghiêng từ trái vào + xóa mờ dần */
 .tl-anim-1 .tl-card {
   opacity: 0;
   filter: blur(8px);
@@ -951,7 +913,6 @@ img {
   transform: translateX(0) rotate(0deg);
 }
 
-/* Mốc 2: Lật mở 3D từ bên phải + icon trái tim nảy */
 .tl-anim-2 .tl-card {
   opacity: 0;
   transform: perspective(1000px) translateX(48px) rotateY(-42deg);
@@ -986,7 +947,6 @@ img {
   100% { transform: scale(1) rotate(0deg); }
 }
 
-/* Mốc 3: Trượt lên phóng to đàn hồi từ bên trái + tia sáng ánh kim lướt ngang */
 .tl-anim-3 .tl-card {
   opacity: 0;
   transform: translate(-36px, 44px) scale(0.86);
@@ -1011,7 +971,6 @@ img {
   to { transform: translateX(130%); }
 }
 
-/* Mốc 4: Nở bung từ bên phải + viền vàng đồng phát sáng nhịp nhàng */
 .tl-anim-4 .tl-card {
   opacity: 0;
   transform: translateX(42px) scale(0.78);
@@ -1029,9 +988,6 @@ img {
   50% { box-shadow: 0 0 0 5px rgba(197, 168, 128, 0.35), 0 16px 38px -8px rgba(197, 168, 128, 0.72); }
 }
 
-/* =========================================================
-   Ô 04: THÔNG TIN TIỆC CƯỚI & ĐỊA ĐIỂM
-   ========================================================= */
 .events-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -1127,9 +1083,6 @@ img {
   color: #FAF7F2;
 }
 
-/* =========================================================
-   Ô 05: ALBUM ẢNH CƯỚI (POLAROID)
-   ========================================================= */
 .polaroid-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -1195,9 +1148,6 @@ img {
   color: var(--text-main);
 }
 
-/* =========================================================
-   Ô 06: HỘP MỪNG CƯỚI QR
-   ========================================================= */
 .qr-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -1258,9 +1208,6 @@ img {
   margin-bottom: 16px;
 }
 
-/* =========================================================
-   Ô 07: SỔ LƯU BÚT LỜI CHÚC (SỔ GIẤY LẬT TRANG 3D & RSVP)
-   ========================================================= */
 .gb-meta-actions {
   display: inline-flex;
   gap: 8px;
@@ -1295,7 +1242,6 @@ img {
   margin-bottom: 6px;
 }
 
-/* --- SỔ GIẤY LẬT TRANG 3D --- */
 .book-desk {
   background-color: #EFE8DC;
   background-image:
@@ -1506,9 +1452,6 @@ img {
   cursor: not-allowed;
 }
 
-/* =========================================================
-   FORM GỬI LỜI CHÚC & XÁC NHẬN THAM DỰ (RSVP)
-   ========================================================= */
 .wish-form {
   margin-top: 28px;
   background: var(--bg-cream);
@@ -1665,9 +1608,6 @@ img {
   cursor: not-allowed;
 }
 
-/* =========================================================
-   MODALS (LIGHTBOX ẢNH, BẢN ĐỒ) & TOAST THÔNG BÁO
-   ========================================================= */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1827,9 +1767,6 @@ img {
   transform: translate(-50%, 0);
 }
 
-/* =========================================================
-   FOOTER
-   ========================================================= */
 .wedding-footer {
   text-align: center;
   padding: 12px 12px 24px;

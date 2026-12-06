@@ -25,7 +25,6 @@
   <link rel="icon" type="image/png" href="/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
 
-  <!-- Google Fonts: Playfair Display, Cormorant Garamond & Be Vietnam Pro -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet" />
@@ -46,27 +45,20 @@
   </noscript>
 </head>
 <body class="intro-locked">
-  <!-- =========================================================
-       CANVAS CÁNH HOA HỒNG RƠI 3 LỚP CHIỀU SÂU & PHÁO GIẤY
-       ========================================================= -->
+
   <canvas id="ambientCanvas" aria-hidden="true"></canvas>
   <canvas id="confettiCanvas" aria-hidden="true"></canvas>
 
-  <!-- =========================================================
-       PHẦN 1: INTRO CÁNH CỬA TÁCH ĐÔI 3D (SPLIT DOORS, Z-INDEX: 80)
-       ========================================================= -->
   <div id="introDoorsOverlay" class="intro-overlay" role="button" tabindex="0" aria-label="Chạm để mở thiệp cưới">
-    <!-- Cánh cửa trái -->
+
     <div class="door-panel door-left">
       <div class="door-frame"></div>
     </div>
 
-    <!-- Cánh cửa phải -->
     <div class="door-panel door-right">
       <div class="door-frame"></div>
     </div>
 
-    <!-- Huy hiệu tròn chính giữa -->
     <div id="openDoorsTrigger" class="crest-trigger">
       <div class="crest-circle">
         <img src="/images/crest-logo.png" alt="L &amp; L — Wedding Invitation 24.01.2027" class="crest-logo-img" />
@@ -76,9 +68,6 @@
     </div>
   </div>
 
-  <!-- =========================================================
-       NHẠC NỀN THẬT CỦA DỰ ÁN + ĐĨA THAN GÓC DƯỚI PHẢI (Z-INDEX: 90)
-       ========================================================= -->
   <audio id="wedding-music" src="/music/asset.d99013564d0c.mp3" loop preload="none"></audio>
 
   <button id="musicToggleBtn" type="button" class="music-disc-btn" title="Bật / Tắt nhạc nền cưới" aria-label="Bật hoặc tắt nhạc nền">
@@ -88,14 +77,8 @@
     <span id="musicStatusBadge" class="music-status-badge">×</span>
   </button>
 
-  <!-- =========================================================
-       PHẦN 2: THIỆP CHÍNH CHIA LÀM 7 Ô ĐỘC LẬP
-       ========================================================= -->
   <main id="weddingMain" class="wedding-main">
 
-    <!-- =======================================================
-         Ô 01: HERO BANNER (Vén màn & Zoom-out)
-         ======================================================= -->
     <section id="card-1" data-card="1" class="wedding-card hero-card anim-card-1">
       <div class="hero-bg-wrap">
         <img id="heroBgImg"
@@ -123,9 +106,6 @@
       </div>
     </section>
 
-    <!-- =======================================================
-         Ô 02: LỜI NGỎ & ĐẾM NGƯỢC (Lật 3D nhẹ)
-         ======================================================= -->
     <section id="card-2" data-card="2" class="wedding-card anim-card-2 text-center">
       <p class="section-eyebrow">Save The Date</p>
       <h2 class="section-title">Lời Ngỏ &amp; Đếm Ngược</h2>
@@ -160,9 +140,6 @@
       </div>
     </section>
 
-    <!-- =======================================================
-         Ô 03: CHUYỆN TÌNH YÊU - TIMELINE ĐỘNG
-         ======================================================= -->
     <section id="card-3" data-card="3" class="wedding-card anim-card-3">
       <div class="text-center">
         <p class="section-eyebrow">Our Love Story</p>
@@ -179,9 +156,6 @@
       </div>
     </section>
 
-    <!-- =======================================================
-         Ô 04: THÔNG TIN TIỆC CƯỚI & ĐỊA ĐIỂM (Nảy đàn hồi)
-         ======================================================= -->
     <section id="card-4" data-card="4" class="wedding-card anim-card-4">
       <div class="text-center">
         <p class="section-eyebrow">Wedding Events</p>
@@ -194,9 +168,6 @@
       <div id="eventsGrid" class="events-grid"></div>
     </section>
 
-    <!-- =======================================================
-         Ô 05: ALBUM ẢNH CƯỚI (Rải ảnh Polaroid xoay góc nhẹ)
-         ======================================================= -->
     <section id="card-5" data-card="5" class="wedding-card anim-card-5">
       <div class="text-center">
         <p class="section-eyebrow">Pre-Wedding Gallery</p>
@@ -209,9 +180,6 @@
       <div id="polaroidGrid" class="polaroid-grid"></div>
     </section>
 
-    <!-- =======================================================
-         Ô 06: HỘP MỪNG CƯỚI QR (Tách đôi từ giữa ra 2 bên)
-         ======================================================= -->
     <section id="card-6" data-card="6" class="wedding-card anim-card-6">
       <div class="text-center">
         <p class="section-eyebrow">Wedding Gift Box</p>
@@ -224,9 +192,6 @@
       <div id="qrGrid" class="qr-grid"></div>
     </section>
 
-    <!-- =======================================================
-         Ô 07: SỔ LƯU BÚT LỜI CHÚC — 3 KIỂU CHUYỂN ĐỔI & RSVP
-         ======================================================= -->
     <section id="card-7" data-card="7" class="wedding-card anim-card-7">
       <div class="text-center">
         <p class="section-eyebrow">Interactive Guestbook &amp; RSVP</p>
@@ -241,7 +206,6 @@
         <button id="wishesMoreBtn" type="button" class="gb-mini-btn" hidden>Tải thêm lời chúc cũ</button>
       </div>
 
-      <!-- SỔ GIẤY LẬT TRANG 3D -->
       <div id="gbPanel-book" class="book-desk" style="margin-top: 22px;">
         <div id="bookScene" class="book-scene">
           <div class="book-cover">
@@ -261,7 +225,6 @@
         </div>
       </div>
 
-      <!-- FORM XÁC NHẬN THAM DỰ (RSVP) & GỬI LỜI CHÚC MỚI (DÙNG CHUNG CHO CẢ 3 KIỂU) -->
       <form id="rsvpForm" class="wish-form" novalidate>
         <p class="wish-form-heading">
           Xác Nhận Tham Dự &amp; Gửi Lời Chúc Phúc
@@ -270,7 +233,6 @@
           Quý vị có thể xác nhận tham dự nhanh hoặc viết lời chúc phúc dưới đây.
         </p>
 
-        <!-- Nút xác nhận RSVP 1 chạm -->
         <div class="quick-rsvp-row" role="group" aria-label="Xác nhận tham dự nhanh">
           <button type="button" id="attendanceYesBtn" class="quick-rsvp-btn">
             ✓ Sẽ tham dự chung vui
@@ -297,16 +259,12 @@
       </form>
     </section>
 
-    <!-- FOOTER -->
     <footer class="wedding-footer">
       <p id="footerNames" class="footer-names">Ngọc Long &amp; Thanh Loan</p>
       <p id="footerSub" class="footer-sub">18 . 10 . 2027 — Forever Begins Here</p>
     </footer>
   </main>
 
-  <!-- =========================================================
-       MODAL LIGHTBOX ALBUM ẢNH (HỖ TRỢ LƯỚT TRÁI/PHẢI & PHÍM TẮT)
-       ========================================================= -->
   <div id="lightboxModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Xem phóng to ảnh cưới">
     <div id="lightboxStage" class="modal-box lightbox-box">
       <button type="button" id="closeLightbox" class="modal-close" aria-label="Đóng">✕</button>
@@ -320,9 +278,6 @@
     </div>
   </div>
 
-  <!-- =========================================================
-       MODAL BẢN ĐỒ ĐỊA ĐIỂM
-       ========================================================= -->
   <div id="mapModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Chi tiết địa điểm tiệc cưới">
     <div class="modal-box">
       <button type="button" id="closeMapModal" class="modal-close" aria-label="Đóng">✕</button>
@@ -347,10 +302,8 @@
     </div>
   </div>
 
-  <!-- TOAST THÔNG BÁO Ở ĐÁY MÀN HÌNH -->
   <div id="toastBox" class="toast" role="status" aria-live="polite"></div>
 
-  <!-- SCRIPTS: CONFIG -> REQUEST WRAPPER -> MAIN GUEST LOGIC -->
   <script src="/wedding-config.js?v=20261126" defer></script>
   <script src="/request.js?v=20261126" defer></script>
   <script src="/guests.js?v=20261126" defer></script>

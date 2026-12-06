@@ -123,7 +123,6 @@
       transform: scale(1.03);
     }
 
-    /* Bird Detective */
     .bird-wrap {
       position: absolute;
       bottom: clamp(68px, 15.2vh, 122px);
@@ -208,7 +207,6 @@
       100% { transform: rotate(-16deg); }
     }
 
-    /* Magnifying Glass */
     .magnifier {
       position: fixed;
       top: 0;
@@ -288,7 +286,7 @@
         <div class="speech-bubble" id="bubble">nothing here</div>
         <div class="bird-body-group">
           <svg class="bird-svg" viewBox="0 0 112 116" fill="none">
-            <!-- Legs -->
+
             <g class="leg leg-left" style="transform-origin: 46px 92px;">
               <line x1="46" y1="90" x2="46" y2="108" stroke="#E86A33" stroke-width="4" stroke-linecap="round" />
               <path d="M46 108 L54 109 M46 108 L40 109" stroke="#E86A33" stroke-width="3.5" stroke-linecap="round" />
@@ -299,26 +297,26 @@
             </g>
 
             <g class="bird-flip">
-              <!-- Crest feathers -->
+
               <path d="M48 24 C45 12, 54 10, 56 22" fill="#242120" />
               <path d="M56 22 C58 11, 67 14, 62 25" fill="#242120" />
-              <!-- Tail -->
+
               <path d="M22 64 L8 56 L14 70 L24 72 Z" fill="#242120" />
-              <!-- Round Body -->
+
               <ellipse cx="56" cy="58" rx="34" ry="35" fill="#242120" />
-              <!-- Wing -->
+
               <ellipse cx="42" cy="64" rx="14" ry="18" transform="rotate(14 42 64)" fill="#322D2B" />
-              <!-- Cheeks -->
+
               <circle cx="54" cy="58" r="4.5" fill="#F28B82" opacity="0.78" />
               <circle cx="80" cy="58" r="4" fill="#F28B82" opacity="0.78" />
-              <!-- Eyes -->
+
               <circle cx="59" cy="48" r="8.5" fill="#FFFFFF" />
               <circle cx="76" cy="48" r="8.5" fill="#FFFFFF" />
               <circle id="pupilL" cx="61" cy="48" r="4.1" fill="#1D1A18" />
               <circle id="pupilR" cx="78" cy="48" r="4.1" fill="#1D1A18" />
               <circle cx="62.5" cy="46.2" r="1.4" fill="#FFFFFF" />
               <circle cx="79.5" cy="46.2" r="1.4" fill="#FFFFFF" />
-              <!-- Beak -->
+
               <path d="M84 50 L98 55 L84 61 Z" fill="#E86A33" />
             </g>
           </svg>
@@ -385,7 +383,7 @@
       });
 
       function tick(now) {
-        // Gentle idle patrol when no pointer activity for >2.5s
+
         if (now - lastInputAt > 2500) {
           const t = now * 0.0012;
           targetX = vw * 0.5 + Math.sin(t) * Math.min(vw * 0.24, 220);
@@ -404,7 +402,6 @@
         bird.classList.toggle("facing-left", lensX < birdX);
         bird.style.left = `${birdX}px`;
 
-        // Eye tracking
         const rect = bird.getBoundingClientRect();
         const eyeCenterX = rect.left + rect.width * 0.6;
         const eyeCenterY = rect.top + rect.height * 0.42;
@@ -416,11 +413,9 @@
         pupilR.setAttribute("cx", (78 + ex).toFixed(2));
         pupilR.setAttribute("cy", (48 + ey).toFixed(2));
 
-        // Position magnifying glass
         const radius = vw <= 600 ? 38 : 51;
         magnifier.style.transform = `translate3d(${lensX}px, ${lensY}px, 0)`;
 
-        // Connect handle from bird's wing/hand to edge of magnifying glass
         const handX = birdX + (lensX < birdX ? -24 : 24);
         const handY = rect.top + rect.height * 0.62;
         const dx = lensX - handX;
@@ -431,7 +426,6 @@
         arm.style.width = `${armLen}px`;
         arm.style.transform = `translate3d(${handX}px, ${handY}px, 0) rotate(${armAngle}rad)`;
 
-        // Spotlight clip-path on revealed 404 layer
         const revealRect = glyphReveal.getBoundingClientRect();
         const relX = lensX - revealRect.left;
         const relY = lensY - revealRect.top;

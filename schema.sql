@@ -1,10 +1,5 @@
--- =====================================================
--- DATABASE SCHEMA: Wedding Invitation System
--- Engine: MySQL 8.0+ / MariaDB 10.5+
--- Charset: utf8mb4 (Hỗ trợ tiếng Việt & Emojis)
--- =====================================================
 
--- 1. BẢNG KHÁCH MỜI (guests)
+
 CREATE TABLE IF NOT EXISTS `guests` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(255) NOT NULL,
@@ -16,7 +11,6 @@ CREATE TABLE IF NOT EXISTS `guests` (
   KEY `idx_guests_attendance` (`attendance`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 2. BẢNG LỜI CHÚC (wishes)
 CREATE TABLE IF NOT EXISTS `wishes` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `guest_id` INT NOT NULL,

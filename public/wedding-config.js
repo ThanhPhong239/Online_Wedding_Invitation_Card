@@ -1,6 +1,6 @@
 
 window.WEDDING_CONFIG = {
- 
+
   couple: {
     groomName: "Ngọc Long",
     groomFullName: "Ngô Ngọc Long",
@@ -23,10 +23,8 @@ window.WEDDING_CONFIG = {
     footerSub: "24 . 01 . 2027 — Forever Begins Here"
   },
 
-  // 2. CẤU HÌNH NHẠC NỀN (HỖ TRỢ LINK YOUTUBE HOẶC FILE MP3 NỘI BỘ)
   music: {
-    // Dán link YouTube (youtube.com/watch?v=..., youtu.be/..., shorts/...) hoặc ID video 11 ký tự.
-    // Nếu để trống "", hệ thống sẽ tự động phát file MP3 bên dưới.
+
     youtubeUrl: "",
     src: "/music/asset.d99013564d0c.mp3",
     enableWebAudioFallback: true,
@@ -40,7 +38,6 @@ window.WEDDING_CONFIG = {
     ]
   },
 
-  // 3. Ô 03 — CHUYỆN TÌNH YÊU (4 MỐC VỚI 4 HIỆU ỨNG XUẤT HIỆN RIÊNG BIỆT)
   timeline: [
     {
       date: "09 / 2022",
@@ -75,7 +72,6 @@ window.WEDDING_CONFIG = {
     }
   ],
 
-  // 4. Ô 04 — THÔNG TIN TIỆC CƯỚI & ĐỊA ĐIỂM (NHÀ TRAI & NHÀ GÁI)
   events: [
     {
       tag: "Tiệc Cưới Nhà Trai",
@@ -97,7 +93,6 @@ window.WEDDING_CONFIG = {
     }
   ],
 
-  // 5. Ô 05 — ALBUM ẢNH CƯỚI KHUNG POLAROID
   gallery: [
     {
       src: "/images/DSC_1725.JPG",
@@ -161,7 +156,6 @@ window.WEDDING_CONFIG = {
     }
   ],
 
-  // 6. Ô 06 — HỘP MỪNG CƯỚI QR (NHÀ TRAI & NHÀ GÁI)
   bankAccounts: [
     {
       side: "left",
@@ -183,12 +177,11 @@ window.WEDDING_CONFIG = {
       accountNumber: "0987654321",
       accountDisplay: "0987 6543 21",
       accountHolder: "BUI THI THANH LOAN",
-      qrImageUrl: "", // Có thể điền link ảnh VietQR thật
+      qrImageUrl: "",
       qrAccentCorner: "top-right",
       copySuccessMsg: "Đã sao chép STK cô dâu Thanh Loan!"
     }
   ],
 
-  // 7. Ô 07 — KHÔNG DÙNG LỜI CHÚC MẪU
   defaultWishes: []
 };

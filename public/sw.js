@@ -1,6 +1,5 @@
-// Minimal PWA Service Worker for Admin installability.
-// Bypasses audio/Range streams and non-GET API calls so media playback
-// on iOS Safari / Android never suffers SW interception issues.
+
+
 self.addEventListener("install", () => {
   self.skipWaiting();
 });

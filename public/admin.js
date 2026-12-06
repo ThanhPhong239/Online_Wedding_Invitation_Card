@@ -1,7 +1,5 @@
 document.addEventListener("DOMContentLoaded", () => {
-  // =====================================================
-  // DOM ELEMENTS
-  // =====================================================
+
   const loginScreen = document.getElementById("login-screen");
   const adminScreen = document.getElementById("admin-screen");
   const loginForm = document.getElementById("login-form");
@@ -35,9 +33,6 @@ document.addEventListener("DOMContentLoaded", () => {
   let activeFilter = "all";
   let searchQuery = "";
 
-  // =====================================================
-  // HELPERS (CLIPBOARD, CSV, VIETNAMESE SEARCH)
-  // =====================================================
   function foldText(str) {
     return String(str || "")
       .normalize("NFD")
@@ -53,7 +48,7 @@ document.addEventListener("DOMContentLoaded", () => {
         await navigator.clipboard.writeText(text);
         return true;
       } catch {
-        // Fallback below
+
       }
     }
     if (!document.createElement || !document.body?.appendChild) return false;
@@ -70,7 +65,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function escapeCsvCell(value) {
     const str = String(value ?? "");
-    // Guard against spreadsheet formula injection (=, +, -, @)
+
     const safe = /^[=+\-@]/.test(str) ? `'${str}` : str;
     return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
   }

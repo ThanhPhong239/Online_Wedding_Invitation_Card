@@ -271,7 +271,7 @@ async function stopLocalDb() {
     await conn.query("SHUTDOWN");
     stoppedViaSql = true;
   } catch {
-    // Fallback to PID termination if SHUTDOWN privilege was not yet loaded
+
   } finally {
     await conn.end().catch(() => {});
   }

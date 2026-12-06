@@ -1,4 +1,4 @@
-// Keep the timeout active while reading the response body as well as headers.
+
 window.fetchWithTimeout = async function (url, options = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
