@@ -96,6 +96,8 @@ app.use(
         res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
       } else if (/\.(html|css|js|webmanifest)$/i.test(file)) {
         res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
+      } else if (process.env.NODE_ENV === "production" && /\.(webp|jpg|jpeg|png|avif|svg|ico)$/i.test(file)) {
+        res.setHeader("Cache-Control", "public, max-age=604800");
       }
     },
     etag: true

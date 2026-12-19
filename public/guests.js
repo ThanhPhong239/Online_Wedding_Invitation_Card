@@ -383,6 +383,7 @@ document.addEventListener("DOMContentLoaded", () => {
       img.src = item.src;
       img.alt = item.caption;
       img.loading = "lazy";
+      img.decoding = "async";
       img.onerror = function () {
         this.onerror = null;
         item.resolvedSrc = item.fallbackSvg;
