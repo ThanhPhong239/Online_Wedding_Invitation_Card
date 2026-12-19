@@ -817,11 +817,15 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  let isAutoScrollLocked = false;
   let isAutoScrolling = false;
+  let isUserTouching = false;
   let autoScrollRafId = null;
+  let autoScrollResumeTimer = null;
   let autoScrollLastTs = 0;
   let autoScrollCurrentY = 0;
-  const AUTO_SCROLL_PX_PER_SEC = 100;
+  const AUTO_SCROLL_PX_PER_SEC = 70;
+  const AUTO_SCROLL_RESUME_DELAY_MS = 250;
 
   function isBlockingModalOpen() {
     return Boolean(
@@ -829,6 +833,11 @@ document.addEventListener("DOMContentLoaded", () => {
       mapModal?.classList.contains("is-open") ||
       document.body.classList.contains("intro-locked")
     );
+  }
+
+  function isFormFieldFocused() {
+    const tag = document.activeElement?.tagName;
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
   }
 
   function stopAutoScroll() {
@@ -847,8 +856,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!isAutoScrolling) return;
     if (!autoScrollLastTs) autoScrollLastTs = ts;
 
-    if (document.hidden || isBlockingModalOpen()) {
+    if (document.hidden || isBlockingModalOpen() || isFormFieldFocused() || isUserTouching) {
       autoScrollLastTs = ts;
+      autoScrollCurrentY = window.scrollY || window.pageYOffset || 0;
       autoScrollRafId = requestAnimationFrame(autoScrollStep);
       return;
     }
@@ -873,37 +883,99 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function startAutoScroll() {
     if (!doorsOpened || typeof requestAnimationFrame !== "function") return;
+    isAutoScrollLocked = true;
+    if (autoScrollResumeTimer) {
+      clearTimeout(autoScrollResumeTimer);
+      autoScrollResumeTimer = null;
+    }
     if (document.documentElement?.style) {
       document.documentElement.style.scrollBehavior = "auto";
     }
     autoScrollCurrentY = window.scrollY || window.pageYOffset || 0;
     isAutoScrolling = true;
     autoScrollLastTs = 0;
-    autoScrollRafId = requestAnimationFrame(autoScrollStep);
+    if (autoScrollRafId === null) {
+      autoScrollRafId = requestAnimationFrame(autoScrollStep);
+    }
   }
 
-  function pauseAutoScrollOnUserInput(e) {
-    if (!isAutoScrolling) return;
+  function scheduleAutoScrollResume(delayMs = AUTO_SCROLL_RESUME_DELAY_MS) {
+    if (!isAutoScrollLocked || !doorsOpened) return;
+    if (autoScrollResumeTimer) {
+      clearTimeout(autoScrollResumeTimer);
+    }
+    autoScrollResumeTimer = setTimeout(() => {
+      autoScrollResumeTimer = null;
+      if (!isAutoScrollLocked || isUserTouching || isFormFieldFocused()) return;
+      const docHeight = document.documentElement.scrollHeight || document.body.scrollHeight || 0;
+      const vh = window.innerHeight || 800;
+      const maxScrollY = Math.max(0, docHeight - vh);
+      const currentY = window.scrollY || window.pageYOffset || 0;
+      if (currentY >= maxScrollY - 1) return;
+      startAutoScroll();
+    }, delayMs);
+  }
+
+  function pauseAutoScrollForUserInput(e, shouldScheduleResume = true) {
+    if (!isAutoScrollLocked) return;
     const target = e?.target;
     if (target && musicToggleBtn?.contains(target)) {
       return;
     }
     stopAutoScroll();
+    if (shouldScheduleResume && !isUserTouching) {
+      scheduleAutoScrollResume();
+    }
   }
 
-  window.addEventListener("wheel", pauseAutoScrollOnUserInput, { passive: true });
-  window.addEventListener("touchstart", pauseAutoScrollOnUserInput, { passive: true });
+  window.addEventListener("wheel", (e) => pauseAutoScrollForUserInput(e, true), { passive: true });
+  window.addEventListener("touchstart", (e) => {
+    const target = e?.target;
+    if (target && musicToggleBtn?.contains(target)) return;
+    isUserTouching = true;
+    if (autoScrollResumeTimer) {
+      clearTimeout(autoScrollResumeTimer);
+      autoScrollResumeTimer = null;
+    }
+    pauseAutoScrollForUserInput(e, false);
+  }, { passive: true });
+  window.addEventListener("touchend", () => {
+    if (!isUserTouching) return;
+    isUserTouching = false;
+    scheduleAutoScrollResume();
+  }, { passive: true });
+  window.addEventListener("touchcancel", () => {
+    if (!isUserTouching) return;
+    isUserTouching = false;
+    scheduleAutoScrollResume();
+  }, { passive: true });
+  window.addEventListener("scroll", () => {
+    if (!isAutoScrollLocked || isAutoScrolling || isUserTouching) return;
+    scheduleAutoScrollResume();
+  }, { passive: true });
   document.addEventListener("focusin", (e) => {
-    if (!isAutoScrolling) return;
+    if (!isAutoScrollLocked) return;
     const tag = e.target?.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+      if (autoScrollResumeTimer) {
+        clearTimeout(autoScrollResumeTimer);
+        autoScrollResumeTimer = null;
+      }
       stopAutoScroll();
     }
   });
+  document.addEventListener("focusout", () => {
+    if (!isAutoScrollLocked) return;
+    setTimeout(() => {
+      if (!isFormFieldFocused()) {
+        scheduleAutoScrollResume();
+      }
+    }, 50);
+  });
   window.addEventListener("keydown", (e) => {
-    if (!isAutoScrolling) return;
+    if (!isAutoScrollLocked) return;
     if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(e.key)) {
-      stopAutoScroll();
+      pauseAutoScrollForUserInput(e, true);
     }
   });
 
