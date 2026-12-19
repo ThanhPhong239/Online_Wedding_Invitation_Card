@@ -820,8 +820,8 @@ document.addEventListener("DOMContentLoaded", () => {
   let isAutoScrolling = false;
   let autoScrollRafId = null;
   let autoScrollLastTs = 0;
-  let autoScrollPendingPx = 0;
-  const AUTO_SCROLL_PX_PER_SEC = 75;
+  let autoScrollCurrentY = 0;
+  const AUTO_SCROLL_PX_PER_SEC = 100;
 
   function isBlockingModalOpen() {
     return Boolean(
@@ -836,9 +836,11 @@ document.addEventListener("DOMContentLoaded", () => {
       cancelAnimationFrame(autoScrollRafId);
       autoScrollRafId = null;
     }
+    if (document.documentElement?.style) {
+      document.documentElement.style.scrollBehavior = "";
+    }
     isAutoScrolling = false;
     autoScrollLastTs = 0;
-    autoScrollPendingPx = 0;
   }
 
   function autoScrollStep(ts) {
@@ -853,17 +855,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const dt = Math.min(Math.max((ts - autoScrollLastTs) / 1000, 0), 0.1);
     autoScrollLastTs = ts;
-    autoScrollPendingPx += AUTO_SCROLL_PX_PER_SEC * dt;
-
-    if (autoScrollPendingPx >= 1) {
-      const step = Math.floor(autoScrollPendingPx);
-      autoScrollPendingPx -= step;
-      window.scrollBy(0, step);
-    }
 
     const docHeight = document.documentElement.scrollHeight || document.body.scrollHeight || 0;
     const vh = window.innerHeight || 800;
-    if (window.scrollY + vh >= docHeight - 2) {
+    const maxScrollY = Math.max(0, docHeight - vh);
+
+    autoScrollCurrentY = Math.min(maxScrollY, autoScrollCurrentY + AUTO_SCROLL_PX_PER_SEC * dt);
+    window.scrollTo(0, autoScrollCurrentY);
+
+    if (autoScrollCurrentY >= maxScrollY - 1) {
       stopAutoScroll();
       return;
     }
@@ -873,9 +873,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function startAutoScroll() {
     if (!doorsOpened || typeof requestAnimationFrame !== "function") return;
+    if (document.documentElement?.style) {
+      document.documentElement.style.scrollBehavior = "auto";
+    }
+    autoScrollCurrentY = window.scrollY || window.pageYOffset || 0;
     isAutoScrolling = true;
     autoScrollLastTs = 0;
-    autoScrollPendingPx = 0;
     autoScrollRafId = requestAnimationFrame(autoScrollStep);
   }
 
