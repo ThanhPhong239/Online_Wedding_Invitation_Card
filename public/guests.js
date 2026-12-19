@@ -817,6 +817,93 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  let isAutoScrolling = false;
+  let autoScrollRafId = null;
+  let autoScrollLastTs = 0;
+  let autoScrollPendingPx = 0;
+  const AUTO_SCROLL_PX_PER_SEC = 32;
+
+  function isBlockingModalOpen() {
+    return Boolean(
+      lightboxModal?.classList.contains("is-open") ||
+      mapModal?.classList.contains("is-open") ||
+      document.body.classList.contains("intro-locked")
+    );
+  }
+
+  function stopAutoScroll() {
+    if (autoScrollRafId !== null && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(autoScrollRafId);
+      autoScrollRafId = null;
+    }
+    isAutoScrolling = false;
+    autoScrollLastTs = 0;
+    autoScrollPendingPx = 0;
+  }
+
+  function autoScrollStep(ts) {
+    if (!isAutoScrolling) return;
+    if (!autoScrollLastTs) autoScrollLastTs = ts;
+
+    if (document.hidden || isBlockingModalOpen()) {
+      autoScrollLastTs = ts;
+      autoScrollRafId = requestAnimationFrame(autoScrollStep);
+      return;
+    }
+
+    const dt = Math.min(Math.max((ts - autoScrollLastTs) / 1000, 0), 0.1);
+    autoScrollLastTs = ts;
+    autoScrollPendingPx += AUTO_SCROLL_PX_PER_SEC * dt;
+
+    if (autoScrollPendingPx >= 1) {
+      const step = Math.floor(autoScrollPendingPx);
+      autoScrollPendingPx -= step;
+      window.scrollBy(0, step);
+    }
+
+    const docHeight = document.documentElement.scrollHeight || document.body.scrollHeight || 0;
+    const vh = window.innerHeight || 800;
+    if (window.scrollY + vh >= docHeight - 2) {
+      stopAutoScroll();
+      return;
+    }
+
+    autoScrollRafId = requestAnimationFrame(autoScrollStep);
+  }
+
+  function startAutoScroll() {
+    if (!doorsOpened || typeof requestAnimationFrame !== "function") return;
+    isAutoScrolling = true;
+    autoScrollLastTs = 0;
+    autoScrollPendingPx = 0;
+    autoScrollRafId = requestAnimationFrame(autoScrollStep);
+  }
+
+  function pauseAutoScrollOnUserInput(e) {
+    if (!isAutoScrolling) return;
+    const target = e?.target;
+    if (target && musicToggleBtn?.contains(target)) {
+      return;
+    }
+    stopAutoScroll();
+  }
+
+  window.addEventListener("wheel", pauseAutoScrollOnUserInput, { passive: true });
+  window.addEventListener("touchstart", pauseAutoScrollOnUserInput, { passive: true });
+  document.addEventListener("focusin", (e) => {
+    if (!isAutoScrolling) return;
+    const tag = e.target?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+      stopAutoScroll();
+    }
+  });
+  window.addEventListener("keydown", (e) => {
+    if (!isAutoScrolling) return;
+    if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(e.key)) {
+      stopAutoScroll();
+    }
+  });
+
   let doorsOpened = false;
   let openedAt = 0;
 
@@ -833,6 +920,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.body.classList.remove("intro-locked");
     if (weddingMain) weddingMain.classList.add("is-revealed");
     startMusic(false);
+    startAutoScroll();
 
     const card1 = document.getElementById("card-1");
     if (card1) card1.classList.add("in-view");
