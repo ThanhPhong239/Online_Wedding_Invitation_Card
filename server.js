@@ -4,6 +4,7 @@ const MySQLStore = require("express-mysql-session")(session);
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const net = require("net");
 
 require("dotenv").config();
 
@@ -155,8 +156,16 @@ app.param("token", (req, res, next, token) => {
   next();
 });
 
+function getClientIp(req) {
+  const cfIp = (req.get("cf-connecting-ip") || "").trim();
+  if (cfIp && req.get("cf-ray") && net.isIP(cfIp)) {
+    return cfIp;
+  }
+  return req.ip || req.socket?.remoteAddress || "unknown";
+}
+
 app.use("/api", (req, res, next) => {
-  const ip = req.ip || req.socket?.remoteAddress || "unknown";
+  const ip = getClientIp(req);
 
   if (req.path.startsWith("/admin") && !["GET", "HEAD", "OPTIONS"].includes(req.method) && req.get("X-Requested-With") !== "fetch") {
     return res.status(403).json({ success: false, message: "Yêu cầu không hợp lệ (CSRF)." });
