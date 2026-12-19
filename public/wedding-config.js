@@ -95,7 +95,7 @@ window.WEDDING_CONFIG = {
 
   gallery: [
     {
-      src: "/images/DSC_2436.JPG",
+      src: "/images/DSC_1886.JPG",
       
       rotStart: "-7deg",
       rotEnd: "-2deg",
@@ -105,7 +105,7 @@ window.WEDDING_CONFIG = {
       fallbackColors: ["#722F37", "#C5A880"]
     },
     {
-      src: "/images/DSC_1886.JPG",
+      src: "/images/DSC_2381.JPG",
       
       rotStart: "6deg",
       rotEnd: "1.6deg",
@@ -115,7 +115,7 @@ window.WEDDING_CONFIG = {
       fallbackColors: ["#5D4648", "#C5A880"]
     },
     {
-      src: "/images/DSC_2790.JPG",
+      src: "/images/DSC_2400.JPG",
       
       rotStart: "-5deg",
       rotEnd: "-1.2deg",
@@ -125,7 +125,7 @@ window.WEDDING_CONFIG = {
       fallbackColors: ["#3A4649", "#B9986E"]
     },
     {
-      src: "/images/DSC_2400.JPG",
+      src: "/images/DSC_2436.JPG",
       
       rotStart: "7deg",
       rotEnd: "2.1deg",
@@ -135,7 +135,7 @@ window.WEDDING_CONFIG = {
       fallbackColors: ["#6B363D", "#D2B58F"]
     },
     {
-      src: "/images/DSC_2219.JPG",
+      src: "/images/DSC_2790.JPG",
       
       rotStart: "-6deg",
       rotEnd: "-1.8deg",
@@ -145,7 +145,7 @@ window.WEDDING_CONFIG = {
       fallbackColors: ["#473B3E", "#C5A880"]
     },
     {
-      src: "/images/DSC_2329.JPG",
+      src: "/images/DSC_2925.JPG",
       
       rotStart: "5deg",
       rotEnd: "1.4deg",
