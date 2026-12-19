@@ -26,7 +26,10 @@ function checkRateLimit(key, limit, windowMs) {
   const now = Date.now();
   const record = rateLimitMap.get(key);
   if (!record || now > record.resetTime) {
-    if (!record && rateLimitMap.size >= 10000) return false;
+    if (!record && rateLimitMap.size >= 10000) {
+      const oldestKey = rateLimitMap.keys().next().value;
+      if (oldestKey !== undefined) rateLimitMap.delete(oldestKey);
+    }
     rateLimitMap.set(key, { count: 1, resetTime: now + windowMs });
     return 1 <= limit;
   }
@@ -53,15 +56,41 @@ function safeEqual(input, expected) {
   return crypto.timingSafeEqual(hashA, hashB);
 }
 
-function buildInviteLink(req, token) {
-  const base = PUBLIC_BASE_URL || `${req.protocol}://${req.get("host")}`;
-  return `${base}/invite/${token}`;
+function getRequestBaseUrl(req) {
+  if (PUBLIC_BASE_URL) return PUBLIC_BASE_URL;
+  const rawHost = String(req.get("host") || "").trim();
+  const safeHost = /^[a-z0-9.-]+(?::\d{1,5})?$/i.test(rawHost) ? rawHost : `localhost:${PORT}`;
+  const proto = req.protocol === "https" ? "https" : "http";
+  return `${proto}://${safeHost}`;
 }
+
+function buildInviteLink(req, token) {
+  return `${getRequestBaseUrl(req)}/invite/${token}`;
+}
+
+const CSP_HEADER = [
+  "default-src 'self'",
+  "script-src 'self' https://www.youtube.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data: blob:",
+  "media-src 'self' blob:",
+  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'"
+].join("; ");
 
 app.use((req, res, next) => {
   res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  res.setHeader("Content-Security-Policy", CSP_HEADER);
+  if (process.env.NODE_ENV === "production") {
+    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
   if (req.path.startsWith("/api/")) res.setHeader("Cache-Control", "no-store");
   next();
 });
@@ -81,12 +110,27 @@ app.use((req, res, next) => {
     reqPath === "/admin.html" ||
     reqPath === "/guests.html" ||
     reqPath === "/404.html" ||
+    reqPath === "/manifest.webmanifest" ||
+    reqPath === "/guests.webmanifest" ||
     (ADMIN_PATH.toLowerCase() !== "/admin" && (reqPath === "/admin" || reqPath === "/admin/"))
   ) {
     return sendNotFoundPage(res);
   }
   next();
 });
+
+async function sendManifest(res, fileName, overrides) {
+  try {
+    const raw = await fs.promises.readFile(path.join(PUBLIC_DIR, fileName), "utf8");
+    const manifest = { ...JSON.parse(raw), ...overrides };
+    res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
+    res.setHeader("Content-Type", "application/manifest+json; charset=utf-8");
+    return res.send(JSON.stringify(manifest));
+  } catch (err) {
+    console.error("SERVE MANIFEST ERROR:", err);
+    return sendNotFoundPage(res);
+  }
+}
 
 app.use(
   express.static(PUBLIC_DIR, {
@@ -114,6 +158,10 @@ app.param("token", (req, res, next, token) => {
 app.use("/api", (req, res, next) => {
   const ip = req.ip || req.socket?.remoteAddress || "unknown";
 
+  if (req.path.startsWith("/admin") && !["GET", "HEAD", "OPTIONS"].includes(req.method) && req.get("X-Requested-With") !== "fetch") {
+    return res.status(403).json({ success: false, message: "Yêu cầu không hợp lệ (CSRF)." });
+  }
+
   if (req.path === "/admin/login" && req.method === "POST") {
     if (!checkRateLimit(`login_${ip}`, 15, 5 * 60 * 1000)) {
       res.setHeader("Retry-After", "300");
@@ -136,13 +184,21 @@ app.use("/api", (req, res, next) => {
     return next();
   }
 
-  const match = req.path.match(/^\/invite\/([a-f0-9]{32})(?:\/(wishes|attendance))?$/i);
   const isRead = req.method === "GET" || req.method === "HEAD";
-  const key = match ? `invite_${match[1]}_${req.method}_${match[2] || "info"}` : `pub_${ip}_${isRead ? "read" : "write"}`;
-  const limit = isRead ? 120 : 20;
-  if (!checkRateLimit(key, limit, 60000)) {
+  const ipLimit = isRead ? 180 : 30;
+  if (!checkRateLimit(`pub_${ip}_${isRead ? "read" : "write"}`, ipLimit, 60000)) {
     res.setHeader("Retry-After", "60");
     return res.status(429).json({ success: false, message: "Quá nhiều yêu cầu. Vui lòng chờ một phút." });
+  }
+
+  const match = req.path.match(/^\/invite\/([a-f0-9]{32})(?:\/(wishes|attendance))?$/i);
+  if (match) {
+    const tokenKey = `invite_${match[1]}_${req.method}_${match[2] || "info"}`;
+    const tokenLimit = isRead ? 120 : 20;
+    if (!checkRateLimit(tokenKey, tokenLimit, 60000)) {
+      res.setHeader("Retry-After", "60");
+      return res.status(429).json({ success: false, message: "Quá nhiều yêu cầu. Vui lòng chờ một phút." });
+    }
   }
   next();
 });
@@ -168,9 +224,20 @@ async function ensureSessionTable(req, res, next) {
   }
 }
 
-if (process.env.NODE_ENV === "production" && (!process.env.SESSION_SECRET ||
-    /^(wedding_long_loan_2026_super_secret|replace_with_a_long_random_secret)/.test(process.env.SESSION_SECRET))) {
-  throw new Error("Production requires a private SESSION_SECRET.");
+if (process.env.NODE_ENV === "production") {
+  if (!process.env.SESSION_SECRET ||
+      /^(wedding_long_loan_2026_super_secret|replace_with_a_long_random_secret)/.test(process.env.SESSION_SECRET)) {
+    throw new Error("Production requires a private SESSION_SECRET.");
+  }
+  const adminUser = sanitizeText(process.env.ADMIN_USERNAME);
+  const adminPass = typeof process.env.ADMIN_PASSWORD === "string" ? process.env.ADMIN_PASSWORD : "";
+  const weakPasswords = new Set(["123123", "123456", "12345678", "admin", "password", "admin123"]);
+  if (!adminUser || adminPass.length < 8 || weakPasswords.has(adminPass.toLowerCase())) {
+    throw new Error("Production requires a strong ADMIN_USERNAME and ADMIN_PASSWORD (min 8 chars, non-default).");
+  }
+  if (!PUBLIC_BASE_URL) {
+    console.warn("SECURITY WARNING: PUBLIC_BASE_URL is not set in production; Host header fallback is active.");
+  }
 }
 const adminSession = session({
   secret: process.env.SESSION_SECRET || "wedding_long_loan_2026_super_secret",
@@ -656,7 +723,7 @@ function escapeHtmlAttr(str) {
 
 async function sendGuestPage(req, res, guestName = "") {
   try {
-    const base = PUBLIC_BASE_URL || `${req.protocol}://${req.get("host")}`;
+    const base = getRequestBaseUrl(req);
     const ogImageUrl = escapeHtmlAttr(`${base}/images/og-cover.png`);
     const ogUrl = escapeHtmlAttr(`${base}${req.originalUrl}`);
     let html = await fs.promises.readFile(GUESTS_HTML_PATH, "utf8");
@@ -684,9 +751,25 @@ async function sendGuestPage(req, res, guestName = "") {
   }
 }
 
-app.get([ADMIN_PATH, `${ADMIN_PATH}/`], (req, res) => {
+const ADMIN_HTML_PATH = path.join(PUBLIC_DIR, "admin.html");
+
+app.get(`${ADMIN_PATH}/manifest.webmanifest`, (req, res) => {
+  return sendManifest(res, "manifest.webmanifest", { start_url: ADMIN_PATH });
+});
+
+app.get([ADMIN_PATH, `${ADMIN_PATH}/`], async (req, res) => {
   res.setHeader("Cache-Control", "public, max-age=0, must-revalidate");
-  res.sendFile(path.join(PUBLIC_DIR, "admin.html"));
+  try {
+    let html = await fs.promises.readFile(ADMIN_HTML_PATH, "utf8");
+    html = html.replace(
+      'href="/manifest.webmanifest"',
+      `href="${escapeHtmlAttr(`${ADMIN_PATH}/manifest.webmanifest`)}"`
+    );
+    return res.type("html").send(html);
+  } catch (err) {
+    console.error("SERVE ADMIN PAGE ERROR:", err);
+    return res.sendFile(ADMIN_HTML_PATH);
+  }
 });
 
 app.get("/invite/:token", async (req, res) => {

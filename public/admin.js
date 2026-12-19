@@ -98,7 +98,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function escapeCsvCell(value) {
     const str = String(value ?? "");
 
-    const safe = /^[=+\-@]/.test(str) ? `'${str}` : str;
+    const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
     return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
   }
 
@@ -125,6 +125,10 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       response = await fetchWithTimeout(url, {
         ...options,
+        headers: {
+          "X-Requested-With": "fetch",
+          ...(options.headers || {})
+        },
         credentials: "same-origin"
       });
     } catch (networkErr) {
@@ -369,7 +373,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const linkCell = document.createElement("td");
       linkCell.className = "link-cell";
       const linkAnchor = document.createElement("a");
-      linkAnchor.href = guest.link;
+      linkAnchor.href = /^https?:\/\//i.test(guest.link) ? guest.link : "#";
       linkAnchor.target = "_blank";
       linkAnchor.rel = "noopener noreferrer";
       linkAnchor.textContent = guest.link;
@@ -457,6 +461,16 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  const previewButton = document.querySelector(".preview-button");
+  if (previewButton) {
+    previewButton.addEventListener("click", (e) => {
+      if (!allGuests.length || !/^https?:\/\//i.test(allGuests[0].link || "")) {
+        e.preventDefault();
+        alert("Hãy tạo ít nhất 1 khách mời để xem thiệp mẫu.");
+      }
+    });
+  }
+
   async function loadGuests() {
     try {
       const guests = await getJson("/api/admin/guests");
@@ -464,6 +478,10 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error("Dữ liệu khách không hợp lệ.");
       }
       allGuests = guests;
+      if (previewButton) {
+        const sampleLink = allGuests[0]?.link;
+        previewButton.href = /^https?:\/\//i.test(sampleLink || "") ? sampleLink : "#";
+      }
       updateStats(allGuests);
       renderGuestsTable();
     } catch (err) {

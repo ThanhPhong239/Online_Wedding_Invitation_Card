@@ -839,20 +839,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   window.addEventListener("resize", updateAutoScrollBounds, { passive: true });
 
-  const a2hsBanner = document.getElementById("a2hsBanner");
-  const a2hsInstallBtn = document.getElementById("a2hsInstallBtn");
-  const a2hsCloseBtn = document.getElementById("a2hsCloseBtn");
-  const a2hsGuideModal = document.getElementById("a2hsGuideModal");
-  const closeA2hsGuideBtn = document.getElementById("closeA2hsGuide");
-  const a2hsGuideDoneBtn = document.getElementById("a2hsGuideDoneBtn");
-  const a2hsGuideIntro = document.getElementById("a2hsGuideIntro");
-  const a2hsGuideSteps = document.getElementById("a2hsGuideSteps");
-
   function isBlockingModalOpen() {
     return Boolean(
       lightboxModal?.classList.contains("is-open") ||
       mapModal?.classList.contains("is-open") ||
-      a2hsGuideModal?.classList.contains("is-open") ||
       document.body.classList.contains("intro-locked")
     );
   }
@@ -1039,7 +1029,6 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!isUserTouching && !isFormFieldFocused() && !autoScrollResumeTimer) {
         startAutoScroll();
       }
-      scheduleA2hsBanner();
     }, 1250);
   }
 
@@ -1952,168 +1941,8 @@ document.addEventListener("DOMContentLoaded", () => {
       else if (e.key === "ArrowRight") stepLightbox(1);
     } else if (mapModal && mapModal.classList.contains("is-open") && e.key === "Escape") {
       closeMapModal();
-    } else if (a2hsGuideModal && a2hsGuideModal.classList.contains("is-open") && e.key === "Escape") {
-      closeA2hsGuideModal();
     }
   });
-
-  const A2HS_DISMISS_KEY = "wedding_a2hs_dismissed_v1";
-  let deferredInstallPrompt = null;
-  let a2hsBannerTimer = null;
-
-  function isStandaloneMode() {
-    return Boolean(
-      window.matchMedia?.("(display-mode: standalone)")?.matches ||
-      window.navigator?.standalone === true
-    );
-  }
-
-  function isMobileDevice() {
-    const ua = navigator.userAgent || "";
-    const coarsePointer = window.matchMedia?.("(pointer: coarse)")?.matches;
-    return Boolean(coarsePointer || /Android|iPhone|iPad|iPod|Mobile/i.test(ua));
-  }
-
-  function isIosDevice() {
-    const ua = navigator.userAgent || "";
-    return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  }
-
-  function isA2hsDismissed() {
-    try {
-      return localStorage.getItem(A2HS_DISMISS_KEY) === "1";
-    } catch {
-      return false;
-    }
-  }
-
-  function dismissA2hsBanner(persist = true) {
-    if (a2hsBannerTimer) {
-      clearTimeout(a2hsBannerTimer);
-      a2hsBannerTimer = null;
-    }
-    if (a2hsBanner) {
-      a2hsBanner.classList.remove("is-visible");
-      setTimeout(() => {
-        if (!a2hsBanner.classList.contains("is-visible")) {
-          a2hsBanner.hidden = true;
-        }
-      }, 300);
-    }
-    if (persist) {
-      try {
-        localStorage.setItem(A2HS_DISMISS_KEY, "1");
-      } catch {
-        // Ignore storage errors in private browsing
-      }
-    }
-  }
-
-  function showA2hsBanner() {
-    if (!a2hsBanner || !doorsOpened || isStandaloneMode() || isA2hsDismissed()) return;
-    if (!isMobileDevice() && !deferredInstallPrompt) return;
-    a2hsBanner.hidden = false;
-    requestAnimationFrame(() => {
-      a2hsBanner.classList.add("is-visible");
-    });
-  }
-
-  function scheduleA2hsBanner() {
-    if (!a2hsBanner || isStandaloneMode() || isA2hsDismissed()) return;
-    if (!isMobileDevice() && !deferredInstallPrompt) return;
-    if (a2hsBannerTimer) clearTimeout(a2hsBannerTimer);
-    a2hsBannerTimer = setTimeout(() => {
-      a2hsBannerTimer = null;
-      showA2hsBanner();
-    }, 1200);
-  }
-
-  function openA2hsGuideModal() {
-    if (!a2hsGuideModal || !a2hsGuideIntro || !a2hsGuideSteps) return;
-    a2hsGuideSteps.innerHTML = "";
-    const steps = isIosDevice()
-      ? [
-          "Nhấn biểu tượng Chia sẻ (hình vuông có mũi tên lên) ở thanh dưới cùng hoặc góc trên Safari.",
-          "Cuộn xuống và chọn mục \"Thêm vào MH chính\" (Add to Home Screen).",
-          "Nhấn \"Thêm\" ở góc trên bên phải để lưu thiệp cưới."
-        ]
-      : [
-          "Nếu bạn đang mở từ Zalo/Facebook, hãy chọn biểu tượng menu (⋮) và mở bằng trình duyệt Chrome/Safari.",
-          "Trong trình duyệt, nhấn biểu tượng menu (⋮) ở góc trên bên phải.",
-          "Chọn \"Thêm vào màn hình chính\" (hoặc \"Cài đặt ứng dụng\") để lưu thiệp."
-        ];
-    a2hsGuideIntro.textContent = isIosDevice()
-      ? "Lưu thiệp cưới Ngọc Long & Thanh Loan ra màn hình chính iPhone/iPad để xem lại nhanh bất cứ lúc nào:"
-      : "Lưu thiệp cưới Ngọc Long & Thanh Loan ra màn hình chính điện thoại để mở nhanh chỉ với 1 chạm:";
-    steps.forEach((text) => {
-      const li = document.createElement("li");
-      li.textContent = text;
-      a2hsGuideSteps.appendChild(li);
-    });
-    a2hsGuideModal.classList.add("is-open");
-  }
-
-  function closeA2hsGuideModal() {
-    if (a2hsGuideModal) a2hsGuideModal.classList.remove("is-open");
-  }
-
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault();
-    deferredInstallPrompt = e;
-    if (doorsOpened) {
-      scheduleA2hsBanner();
-    }
-  });
-
-  window.addEventListener("appinstalled", () => {
-    deferredInstallPrompt = null;
-    dismissA2hsBanner(true);
-    showToast("Đã thêm thiệp cưới vào màn hình chính!");
-  });
-
-  if (a2hsInstallBtn) {
-    a2hsInstallBtn.addEventListener("click", async () => {
-      if (deferredInstallPrompt) {
-        const promptEvent = deferredInstallPrompt;
-        deferredInstallPrompt = null;
-        try {
-          await promptEvent.prompt();
-          const choice = await promptEvent.userChoice;
-          if (choice?.outcome === "accepted") {
-            dismissA2hsBanner(true);
-          }
-        } catch {
-          openA2hsGuideModal();
-        }
-      } else {
-        openA2hsGuideModal();
-      }
-    });
-  }
-
-  if (a2hsCloseBtn) {
-    a2hsCloseBtn.addEventListener("click", () => dismissA2hsBanner(true));
-  }
-  if (closeA2hsGuideBtn) {
-    closeA2hsGuideBtn.addEventListener("click", closeA2hsGuideModal);
-  }
-  if (a2hsGuideDoneBtn) {
-    a2hsGuideDoneBtn.addEventListener("click", () => {
-      closeA2hsGuideModal();
-      dismissA2hsBanner(true);
-    });
-  }
-  if (a2hsGuideModal) {
-    a2hsGuideModal.addEventListener("click", (e) => {
-      if (e.target === a2hsGuideModal) closeA2hsGuideModal();
-    });
-  }
-
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/sw.js").catch(() => {
-      // Non-fatal if SW registration fails
-    });
-  }
 
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
