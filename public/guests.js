@@ -71,6 +71,19 @@ document.addEventListener("DOMContentLoaded", () => {
   const prefersReducedMotion = () =>
     Boolean(typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
+  const isLowPowerDevice = () => {
+    if (prefersReducedMotion()) return true;
+    if (typeof navigator === "undefined") return false;
+    const lowMemory = typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 2;
+    const lowCores = typeof navigator.hardwareConcurrency === "number" && navigator.hardwareConcurrency <= 4;
+    const saveData = Boolean(navigator.connection && navigator.connection.saveData);
+    return lowMemory || lowCores || saveData;
+  };
+  const LOW_POWER = isLowPowerDevice();
+  if (LOW_POWER && typeof document !== "undefined" && document.documentElement) {
+    document.documentElement.classList.add("low-power");
+  }
+
   function escapeHTML(str) {
     return String(str ?? "")
       .replace(/&/g, "&amp;")
@@ -1759,9 +1772,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const h = lastCanvasH || window.innerHeight || 800;
     const isMobile = w < 640;
 
-    const farCount = isMobile ? 12 : 20;
-    const midCount = isMobile ? 12 : 20;
-    const fgCount = isMobile ? 4 : 6;
+    const farCount = LOW_POWER ? (isMobile ? 4 : 7) : (isMobile ? 12 : 20);
+    const midCount = LOW_POWER ? (isMobile ? 4 : 7) : (isMobile ? 12 : 20);
+    const fgCount = LOW_POWER ? 2 : (isMobile ? 4 : 6);
 
     for (let i = 0; i < farCount; i++) {
       ambientParticles.push({
@@ -1847,20 +1860,31 @@ document.addEventListener("DOMContentLoaded", () => {
     ensureAnimationLoops();
   }
 
-  function renderCanvasLoop() {
+  let lastAmbientDraw = 0;
+  let confettiCleared = true;
+
+  function renderCanvasLoop(now = performance.now()) {
     if (document.hidden || prefersReducedMotion()) {
       canvasRaf = null;
       return;
     }
 
+    const hasConfetti = confettiParticles.length > 0;
+    if (LOW_POWER && !hasConfetti && lastAmbientDraw && now - lastAmbientDraw < 40) {
+      canvasRaf = requestAnimationFrame(renderCanvasLoop);
+      return;
+    }
+    const stepScale = LOW_POWER && lastAmbientDraw ? Math.min(2.5, (now - lastAmbientDraw) / 16.67) : 1;
+    lastAmbientDraw = now;
+
     if (ambientCtx && ambientCanvas) {
       ambientCtx.clearRect(0, 0, ambientCanvas.width, ambientCanvas.height);
       for (let i = 0; i < ambientParticles.length; i++) {
         const p = ambientParticles[i];
-        p.y += p.vy;
-        p.x += p.vx + Math.sin(p.y * p.swayFreq + p.swayPhase) * p.swayAmp;
-        p.angle += p.va;
-        p.flutterPhase += p.flutterSpeed;
+        p.y += p.vy * stepScale;
+        p.x += (p.vx + Math.sin(p.y * p.swayFreq + p.swayPhase) * p.swayAmp) * stepScale;
+        p.angle += p.va * stepScale;
+        p.flutterPhase += p.flutterSpeed * stepScale;
 
         const pad = p.size + 16;
         if (p.y > ambientCanvas.height + pad) {
@@ -1897,7 +1921,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (confettiCtx && confettiCanvas) {
-      if (confettiParticles.length > 0) {
+      if (hasConfetti) {
+        confettiCleared = false;
         confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
         for (let j = confettiParticles.length - 1; j >= 0; j--) {
           const cf = confettiParticles[j];
@@ -1919,8 +1944,9 @@ document.addEventListener("DOMContentLoaded", () => {
           confettiCtx.fillRect(-cf.size / 2, -cf.size / 3, cf.size, cf.size * 0.65);
           confettiCtx.restore();
         }
-      } else {
+      } else if (!confettiCleared) {
         confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        confettiCleared = true;
       }
     }
 
