@@ -14,7 +14,7 @@ window.WEDDING_CONFIG = {
     weddingDateDisplay: "24 . 01 . 2027",
     weddingDateCompact: "24.01.2027",
     weddingIso: "2027-01-24T13:00:00+07:00",
-    rsvpDeadline: "10/10/2027",
+    rsvpDeadline: "24/01/2027",
     heroLocationTagline: "Cùng nhau viết tiếp chương hạnh phúc trọn vẹn nhất",
     heroBgImage: "/images/Ảnh1.jpg",
     heroFallbackImage: "/photo-placeholder.svg",
