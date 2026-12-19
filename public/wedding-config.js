@@ -16,7 +16,7 @@ window.WEDDING_CONFIG = {
     weddingIso: "2027-01-24T13:00:00+07:00",
     rsvpDeadline: "24/01/2027",
     heroLocationTagline: "Cùng nhau viết tiếp chương hạnh phúc trọn vẹn nhất",
-    heroBgImage: "/images/Ảnh1.jpg",
+    heroBgImage: "/images/hero-wedding-16x9.jpg",
     heroFallbackImage: "/photo-placeholder.svg",
     inviteQuote:
       "“Tình yêu đẹp nhất không phải là điểm đến hoàn hảo, mà là hành trình ta chọn nắm tay nhau đi qua mọi mùa nắng mưa. Ngọc Long & Thanh Loan vô cùng hạnh phúc được đón tiếp Quý vị đến chung vui trong ngày trọng đại của hai gia đình.”",

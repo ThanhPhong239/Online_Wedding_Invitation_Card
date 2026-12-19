@@ -222,7 +222,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (c.rsvpDeadline) {
     setText(
       "rsvpFormSub",
-      `Quý vị vui lòng xác nhận tham dự trước ngày ${c.rsvpDeadline} để gia đình chuẩn bị chu đáo nhất.`
+      `Quý vị vui lòng xác nhận tham dự để gia đình chuẩn bị chu đáo nhất.`
     );
   }
   setText("footerNames", `${c.groomName} & ${c.brideName}`);
