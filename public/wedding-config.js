@@ -40,14 +40,14 @@ window.WEDDING_CONFIG = {
 
   timeline: [
     {
-      date: "09 / 2022",
+      date: "09 / 2019",
       title: "Lần Đầu Gặp Gỡ",
       text: "Một buổi chiều thu dịu mát với ánh nắng vàng nhẹ. Cái nhìn đầu tiên và cuộc trò chuyện tưởng chừng tình cờ ấy đã mở ra sợi dây duyên phận thật đẹp giữa hai tâm hồn.",
       side: "left",
       anim: 1
     },
     {
-      date: "05 / 2023",
+      date: "12 / 2020",
       title: "Chính Thức Hẹn Hò",
       text: "Sau những buổi dạo phố đầy ắp tiếng cười và sự đồng điệu, lời thương được ngỏ dưới ánh hoàng hôn rực rỡ. Từ ngày hôm ấy, cả hai bắt đầu viết chung từng trang thanh xuân.",
       side: "right",
@@ -55,7 +55,7 @@ window.WEDDING_CONFIG = {
       heartIcon: "♥"
     },
     {
-      date: "02 / 2026",
+      date: "09 / 2026",
       title: "Lời Cầu Hôn",
       text: "Giữa không gian ngập tràn nến ấm và hoa hồng trắng, chiếc nhẫn nhỏ được trao cùng lời hứa đồng hành trọn đời — và cái gật đầu rạng rỡ đã khép lại những tháng năm chờ đợi.",
       side: "left",
@@ -80,7 +80,7 @@ window.WEDDING_CONFIG = {
       venue: "Tư Gia Nhà Trai",
       address: "Trân trọng đón tiếp Quý khách tại Tư gia Nhà Trai",
       mapTitle: "Tiệc Cưới Nhà Trai — Lễ Thành Hôn",
-      mapUrl: "https://maps.app.goo.gl/26vF78FVdENbwLaM6"
+      mapUrl: "https://maps.google.com/?q=20.5202961,106.5608902"
     },
     {
       tag: "Tiệc Cưới Nhà Gái",
@@ -89,14 +89,14 @@ window.WEDDING_CONFIG = {
       venue: "Tư Gia Nhà Gái",
       address: "Trân trọng đón tiếp Quý khách tại Tư gia Nhà Gái",
       mapTitle: "Tiệc Cưới Nhà Gái — Lễ Vu Quy",
-      mapUrl: "https://maps.google.com"
+      mapUrl: "https://maps.google.com/?q=20.4839212,106.5179081"
     }
   ],
 
   gallery: [
     {
-      src: "/images/DSC_1725.JPG",
-      caption: "Khoảnh khắc nắm tay",
+      src: "/images/DSC_2436.JPG",
+      
       rotStart: "-7deg",
       rotEnd: "-2deg",
       delay: "0.05s",
@@ -105,8 +105,8 @@ window.WEDDING_CONFIG = {
       fallbackColors: ["#722F37", "#C5A880"]
     },
     {
-      src: "/images/DSC_2128.JPG",
-      caption: "Nắng chiều dịu êm",
+      src: "/images/DSC_1886.JPG",
+      
       rotStart: "6deg",
       rotEnd: "1.6deg",
       delay: "0.14s",
@@ -115,8 +115,8 @@ window.WEDDING_CONFIG = {
       fallbackColors: ["#5D4648", "#C5A880"]
     },
     {
-      src: "/images/DSC_2137.JPG",
-      caption: "Hoa trắng & lời hứa",
+      src: "/images/DSC_2790.JPG",
+      
       rotStart: "-5deg",
       rotEnd: "-1.2deg",
       delay: "0.22s",
@@ -125,8 +125,8 @@ window.WEDDING_CONFIG = {
       fallbackColors: ["#3A4649", "#B9986E"]
     },
     {
-      src: "/images/DSC_2153.JPG",
-      caption: "Ánh mắt dịu dàng",
+      src: "/images/DSC_2400.JPG",
+      
       rotStart: "7deg",
       rotEnd: "2.1deg",
       delay: "0.30s",
@@ -136,7 +136,7 @@ window.WEDDING_CONFIG = {
     },
     {
       src: "/images/DSC_2219.JPG",
-      caption: "Bước chung một lối",
+      
       rotStart: "-6deg",
       rotEnd: "-1.8deg",
       delay: "0.38s",
@@ -146,7 +146,7 @@ window.WEDDING_CONFIG = {
     },
     {
       src: "/images/DSC_2329.JPG",
-      caption: "Mãi bên nhau nhé",
+      
       rotStart: "5deg",
       rotEnd: "1.4deg",
       delay: "0.46s",
