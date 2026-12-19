@@ -821,7 +821,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let autoScrollRafId = null;
   let autoScrollLastTs = 0;
   let autoScrollPendingPx = 0;
-  const AUTO_SCROLL_PX_PER_SEC = 32;
+  const AUTO_SCROLL_PX_PER_SEC = 75;
 
   function isBlockingModalOpen() {
     return Boolean(
