@@ -800,7 +800,7 @@ app.get("/invite/:token", async (req, res) => {
 });
 
 app.get("/", (req, res) => {
-  return sendNotFoundPage(res);
+  return sendGuestPage(req, res, "");
 });
 
 app.use("/api", (req, res) => {
