@@ -174,7 +174,7 @@ async function startManagedMysqld() {
     child.unref();
   }
 
-  for (let i = 0; i < 75; i++) {
+  for (let i = 0; i < 225; i++) {
     if (await isReachable({ database })) {
       return;
     }
@@ -184,7 +184,7 @@ async function startManagedMysqld() {
   const recentLog = fs.existsSync(LOG_FILE)
     ? fs.readFileSync(LOG_FILE, "utf8").slice(-1500)
     : "Không có file log.";
-  throw new Error(`MySQL local không phản hồi sau 15 giây.\nLog gần nhất:\n${recentLog}`);
+  throw new Error(`MySQL local không phản hồi sau 45 giây.\nLog gần nhất:\n${recentLog}`);
 }
 
 async function applySchema() {

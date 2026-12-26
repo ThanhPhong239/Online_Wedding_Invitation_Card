@@ -474,6 +474,10 @@ img {
   font-weight: 300;
 }
 
+.nowrap-names {
+  white-space: nowrap;
+}
+
 .gold-divider {
   width: 64px;
   height: 1px;

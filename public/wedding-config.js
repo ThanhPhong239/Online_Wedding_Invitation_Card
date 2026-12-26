@@ -173,11 +173,11 @@ window.WEDDING_CONFIG = {
       side: "right",
       tag: "Mừng Cưới Nhà Gái",
       roleTitle: "Cô Dâu Thanh Loan",
-      bankName: "Ngân Hàng Techcombank",
-      accountNumber: "0987654321",
-      accountDisplay: "0987 6543 21",
+      bankName: "Ngân Hàng Vietcombank",
+      accountNumber: "0491000178425",
+      accountDisplay: "0491 0001 7842 5",
       accountHolder: "BUI THI THANH LOAN",
-      qrImageUrl: "",
+      qrImageUrl: "/images/qr-co-dau.png",
       qrAccentCorner: "top-right",
       copySuccessMsg: "Đã sao chép STK cô dâu Thanh Loan!"
     }

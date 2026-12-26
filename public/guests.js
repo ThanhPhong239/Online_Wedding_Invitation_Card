@@ -207,17 +207,23 @@ document.addEventListener("DOMContentLoaded", () => {
   setText("heroDateDisplay", c.weddingDateDisplay);
   setText("heroLocation", c.heroLocationTagline);
   setText("inviteQuote", c.inviteQuote);
-  setText(
+  function setHTML(id, html) {
+    const el = document.getElementById(id);
+    if (el && html !== undefined) el.innerHTML = html;
+  }
+
+  const namesHTML = `<span class="nowrap-names">${escapeHTML(c.groomName)} &amp; ${escapeHTML(c.brideName)}</span>`;
+  setHTML(
     "timelineSectionDesc",
-    `Bốn cột mốc đáng nhớ trên hành trình của ${c.groomName} & ${c.brideName} — trục vàng đồng tự vẽ dần theo nhịp cuộn trang.`
+    `Bốn cột mốc đáng nhớ trên hành trình của ${namesHTML} — trục vàng đồng tự vẽ dần theo nhịp cuộn trang.`
   );
-  setText(
+  setHTML(
     "gallerySectionDesc",
-    `Những khoảnh khắc ngọt ngào lưu giữ tình yêu của ${c.groomName} & ${c.brideName}. Bấm vào từng bức ảnh để xem phóng to.`
+    `Những khoảnh khắc ngọt ngào lưu giữ tình yêu của ${namesHTML}. Bấm vào từng bức ảnh để xem phóng to.`
   );
-  setText(
+  setHTML(
     "guestbookSectionDesc",
-    `Hãy lật từng trang lưu bút và gửi lời chúc phúc kèm pháo giấy tới ${c.groomName} & ${c.brideName}.`
+    `Hãy lật từng trang lưu bút và gửi lời chúc phúc kèm pháo giấy tới ${namesHTML}.`
   );
   if (c.rsvpDeadline) {
     setText(
