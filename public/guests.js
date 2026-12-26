@@ -1153,13 +1153,23 @@ document.addEventListener("DOMContentLoaded", () => {
       : `scaleY(${progress.toFixed(3)})`;
   }
 
+  const PUBLIC_TOKEN_KEY = "wedding_public_guest_token_v1";
   const pathParts = (window.location?.pathname || "/").split("/").filter(Boolean);
   let token = null;
+  let hasUrlToken = false;
   if (pathParts.length >= 2 && pathParts[0] === "invite") {
     token = pathParts[1];
+    hasUrlToken = Boolean(token);
   } else if (window.location?.search) {
     const params = new URLSearchParams(window.location.search);
     token = params.get("token");
+    hasUrlToken = Boolean(token);
+  }
+  if (!token) {
+    const savedPublicToken = safeStorageGet(PUBLIC_TOKEN_KEY);
+    if (savedPublicToken && /^[a-f0-9]{32}$/i.test(savedPublicToken)) {
+      token = savedPublicToken;
+    }
   }
 
   function formatAttendBadge(raw) {
@@ -1198,7 +1208,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let apiWishes = [];
 
   function getVisualWishes() {
-    return token ? apiWishes : localWishes;
+    return apiWishes.length || token ? apiWishes : localWishes;
   }
 
   const bookStaticLeft = document.getElementById("bookStaticLeft");
@@ -1409,12 +1419,157 @@ document.addEventListener("DOMContentLoaded", () => {
     syncAllGuestbookViews(false);
   }
 
+  const guestNameModal = document.getElementById("guestNameModal");
+  const closeGuestNameModalBtn = document.getElementById("closeGuestNameModal");
+  const cancelGuestNameBtn = document.getElementById("cancelGuestNameBtn");
+  const guestNameForm = document.getElementById("guestNameForm");
+  const publicGuestNameInput = document.getElementById("publicGuestNameInput");
+  const guestNameHoneypot = document.getElementById("guestNameHoneypot");
+  const guestNameFeedback = document.getElementById("guestNameFeedback");
+  const confirmGuestNameBtn = document.getElementById("confirmGuestNameBtn");
+
+  let pendingPublicAction = null;
+  let registeringGuestName = false;
+
+  function showGuestNameFeedback(msg) {
+    if (!guestNameFeedback) return;
+    if (!msg) {
+      guestNameFeedback.hidden = true;
+      guestNameFeedback.textContent = "";
+    } else {
+      guestNameFeedback.hidden = false;
+      guestNameFeedback.textContent = msg;
+    }
+  }
+
+  function openGuestNameModal(action) {
+    pendingPublicAction = action || null;
+    showGuestNameFeedback("");
+    if (guestNameModal) {
+      guestNameModal.classList.add("is-open");
+      document.body.classList.add("modal-locked");
+      setTimeout(() => publicGuestNameInput?.focus(), 60);
+    }
+  }
+
+  function closeGuestNameModal() {
+    pendingPublicAction = null;
+    if (guestNameModal) {
+      guestNameModal.classList.remove("is-open");
+    }
+    const anyModalOpen =
+      (lightboxModal && lightboxModal.classList.contains("is-open")) ||
+      (mapModal && mapModal.classList.contains("is-open"));
+    if (!anyModalOpen) {
+      document.body.classList.remove("modal-locked");
+    }
+  }
+
+  if (closeGuestNameModalBtn) closeGuestNameModalBtn.addEventListener("click", closeGuestNameModal);
+  if (cancelGuestNameBtn) cancelGuestNameBtn.addEventListener("click", closeGuestNameModal);
+  if (guestNameModal) {
+    guestNameModal.addEventListener("click", (e) => {
+      if (e.target === guestNameModal) closeGuestNameModal();
+    });
+  }
+
+  if (guestNameForm) {
+    guestNameForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (registeringGuestName) return;
+
+      const name = (publicGuestNameInput?.value || "").trim();
+      if (!name) {
+        showGuestNameFeedback("Vui lòng nhập tên của bạn.");
+        publicGuestNameInput?.focus();
+        return;
+      }
+
+      registeringGuestName = true;
+      if (confirmGuestNameBtn) confirmGuestNameBtn.disabled = true;
+      showGuestNameFeedback("");
+
+      try {
+        const response = await fetchWithTimeout("/api/public/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name,
+            website: guestNameHoneypot?.value || ""
+          })
+        });
+        const data = await response.json();
+        if (!response.ok || !data.token) {
+          throw new Error(data.message || "Không thể lưu thông tin khách mời.");
+        }
+
+        token = data.token;
+        safeStorageSet(PUBLIC_TOKEN_KEY, token);
+        currentGuestName = data.guest?.name || name;
+        inviteLoaded = true;
+        inviteInvalid = false;
+
+        if (guestGreeting) guestGreeting.textContent = `Trân trọng kính mời ${currentGuestName}`;
+        if (invitationGuestName) invitationGuestName.textContent = currentGuestName;
+
+        const actionToRun = pendingPublicAction;
+        closeGuestNameModal();
+        loadWishes(false);
+
+        if (actionToRun?.type === "attendance") {
+          confirmAttendance(actionToRun.attendance);
+        } else if (actionToRun?.type === "wish") {
+          if ((guestWishInput?.value || "").trim()) {
+            rsvpForm?.requestSubmit?.();
+          } else {
+            showFormFeedback("Vui lòng nhập lời chúc phúc trước khi gửi.");
+            guestWishInput?.focus();
+          }
+        }
+      } catch (err) {
+        showGuestNameFeedback(err.message);
+      } finally {
+        registeringGuestName = false;
+        if (confirmGuestNameBtn) confirmGuestNameBtn.disabled = false;
+      }
+    });
+  }
+
+  async function loadPublicWishes(append = false) {
+    if (wishesLoading || typeof fetchWithTimeout !== "function") return;
+    const request = ++wishesRequest;
+    wishesLoading = true;
+    try {
+      const cursor = append && nextCursor ? `?before=${nextCursor}` : "";
+      const response = await fetchWithTimeout(`/api/public/wishes${cursor}`);
+      if (!response.ok) throw new Error("Không thể tải lời chúc.");
+      const data = await response.json();
+      if (request === wishesRequest) acceptWishes(data, append);
+    } catch {
+      // Keep fallback state silently on public view
+    } finally {
+      if (request === wishesRequest) wishesLoading = false;
+    }
+  }
+
   async function loadGuest() {
-    if (!token || inviteLoading || inviteInvalid || typeof fetchWithTimeout !== "function") return;
+    if (!token) {
+      await loadPublicWishes(false);
+      return;
+    }
+    if (inviteLoading || inviteInvalid || typeof fetchWithTimeout !== "function") return;
     inviteLoading = true;
     try {
       const response = await fetchWithTimeout(`/api/invite/${encodeURIComponent(token)}`);
       if (!response.ok) {
+        if (response.status === 404 && !hasUrlToken) {
+          localStorage.removeItem(PUBLIC_TOKEN_KEY);
+          token = null;
+          inviteInvalid = false;
+          inviteLoading = false;
+          await loadPublicWishes(false);
+          return;
+        }
         if (response.status === 404) inviteInvalid = true;
         throw new Error(
           response.status === 404
@@ -1446,7 +1601,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function loadWishes(append = false) {
-    if (!token || inviteInvalid || wishesLoading || inviteLoading || typeof fetchWithTimeout !== "function") return;
+    if (!token) return loadPublicWishes(append);
+    if (inviteInvalid || wishesLoading || inviteLoading || typeof fetchWithTimeout !== "function") return;
     if (!inviteLoaded) return loadGuest();
     const request = ++wishesRequest;
     wishesLoading = true;
@@ -1524,14 +1680,7 @@ document.addEventListener("DOMContentLoaded", () => {
     attendanceInteracted = true;
 
     if (!token) {
-      safeStorageSet(LOCAL_RSVP_KEY, attendance);
-      setRsvpUI(attendance);
-      launchConfetti();
-      showToast(
-        attendance === "yes"
-          ? "Cảm ơn Quý vị đã xác nhận tham dự chung vui! ✨"
-          : "Cảm ơn Quý vị đã phản hồi lời mời ❤"
-      );
+      openGuestNameModal({ type: "attendance", attendance });
       return;
     }
 
@@ -1573,6 +1722,11 @@ document.addEventListener("DOMContentLoaded", () => {
       e.preventDefault();
       if (submittingWish) return;
 
+      if (!token) {
+        openGuestNameModal({ type: "wish" });
+        return;
+      }
+
       const text = (guestWishInput?.value || "").trim();
       const attendCode = currentAttendance === "no" ? "no" : currentAttendance === "yes" ? "yes" : "";
       const attendLabel = formatAttendBadge(attendCode);
@@ -1580,32 +1734,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (!text) {
         showFormFeedback("Vui lòng nhập lời chúc phúc trước khi gửi.");
-        return;
-      }
-
-      if (!token) {
-        if (localWishes.length >= 3) {
-          showFormFeedback("Mỗi khách mời chỉ được gửi tối đa 3 lời chúc.");
-          return;
-        }
-        const newWish = normalizeWish({
-          id: "local-" + Date.now(),
-          name: rawName,
-          attend: attendLabel,
-          message: text,
-          created_at: new Date().toISOString()
-        });
-        localWishes.unshift(newWish);
-        safeStorageSet(LOCAL_WISHES_KEY, JSON.stringify(localWishes.slice(0, 100)));
-        showFormFeedback("");
-
-        launchConfetti();
-        syncAllGuestbookViews(true);
-
-        showToast("Cảm ơn Quý vị! Lời chúc đã được ghi vào cuốn sổ 3D 📖");
-
-        if (guestWishInput) guestWishInput.value = "";
-        if (wishCharCount) wishCharCount.textContent = "0/500";
         return;
       }
 
@@ -1973,6 +2101,8 @@ document.addEventListener("DOMContentLoaded", () => {
       else if (e.key === "ArrowRight") stepLightbox(1);
     } else if (mapModal && mapModal.classList.contains("is-open") && e.key === "Escape") {
       closeMapModal();
+    } else if (guestNameModal && guestNameModal.classList.contains("is-open") && e.key === "Escape") {
+      closeGuestNameModal();
     }
   });
 

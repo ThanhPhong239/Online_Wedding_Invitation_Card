@@ -92,18 +92,22 @@
       <div class="hero-inner-border"></div>
 
       <div class="hero-content">
-        <p id="heroKicker" class="hero-kicker">Trân Trọng Báo Tin Lễ Thành Hôn</p>
-        <h1 class="hero-names">
-          <span id="heroGroomName">Ngọc Long</span>
-          <span class="hero-amp">&amp;</span>
-          <span id="heroBrideName">Thanh Loan</span>
-        </h1>
-        <div class="hero-date-pill">
-          <span id="heroDayOfWeek">THỨ HAI</span>
-          <span>•</span>
-          <span id="heroDateDisplay">18 . 10 . 2027</span>
+        <div class="hero-top-group">
+          <p id="heroKicker" class="hero-kicker">Trân Trọng Báo Tin Lễ Thành Hôn</p>
+          <h1 class="hero-names">
+            <span id="heroGroomName">Ngọc Long</span>
+            <span class="hero-amp">&amp;</span>
+            <span id="heroBrideName">Thanh Loan</span>
+          </h1>
         </div>
-        <p id="heroLocation" class="hero-location">Cùng nhau viết tiếp chương hạnh phúc trọn vẹn nhất</p>
+        <div class="hero-bottom-group">
+          <div class="hero-date-pill">
+            <span id="heroDayOfWeek">THỨ HAI</span>
+            <span>•</span>
+            <span id="heroDateDisplay">18 . 10 . 2027</span>
+          </div>
+          <p id="heroLocation" class="hero-location">Cùng nhau viết tiếp chương hạnh phúc trọn vẹn nhất</p>
+        </div>
       </div>
     </section>
 
@@ -113,7 +117,7 @@
 
       <div class="invite-guest-banner">
         <span class="invite-guest-prefix">Trân trọng kính mời</span>
-        <strong id="invitationGuestName" class="invite-guest-name">Quý vị khách quý</strong>
+        <strong id="invitationGuestName" class="invite-guest-name">Quý khách</strong>
       </div>
 
       <div class="gold-divider"></div>
@@ -300,6 +304,27 @@
       <a id="mapModalLink" href="https://maps.google.com" target="_blank" rel="noopener noreferrer" class="btn-outline-gold" style="text-decoration:none;">
         Mở Google Maps ↗
       </a>
+    </div>
+  </div>
+
+  <div id="guestNameModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="guestNameModalTitle">
+    <div class="modal-box guest-name-modal-box">
+      <button type="button" id="closeGuestNameModal" class="modal-close" aria-label="Đóng">✕</button>
+      <p class="section-eyebrow">Thông Tin Khách Mời</p>
+      <h3 id="guestNameModalTitle" class="map-modal-title">Xin Chào Quý Khách</h3>
+      <p class="guest-name-modal-sub">
+        Vui lòng nhập tên của bạn để xác nhận tham dự hoặc gửi lời chúc phúc tới cô dâu &amp; chú rể.
+      </p>
+      <form id="guestNameForm" class="guest-name-form" novalidate>
+        <input type="text" id="guestNameHoneypot" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp-field" />
+        <input type="text" id="publicGuestNameInput" class="form-control" maxlength="80"
+               autocomplete="name" required />
+        <p id="guestNameFeedback" class="wish-form-feedback" role="alert" hidden></p>
+        <div class="guest-name-actions">
+          <button type="button" id="cancelGuestNameBtn" class="btn-outline-gold">Để Sau</button>
+          <button type="submit" id="confirmGuestNameBtn" class="btn-submit-wish">XÁC NHẬN</button>
+        </div>
+      </form>
     </div>
   </div>
 

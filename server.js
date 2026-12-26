@@ -720,6 +720,118 @@ app.post("/api/invite/:token/attendance", async (req, res, next) => {
   }
 });
 
+app.get("/api/public/wishes", async (req, res, next) => {
+  try {
+    const rawBefore = req.query.before;
+    const before = rawBefore === undefined ? undefined : Number(rawBefore);
+    if (rawBefore !== undefined && (typeof rawBefore !== "string" ||
+        !/^\d+$/.test(rawBefore) || !Number.isSafeInteger(before) || before < 1)) {
+      return res.status(400).json({ success: false, message: "Mốc phân trang không hợp lệ." });
+    }
+
+    const [rows] = await db.query(`
+      SELECT w.id, w.message, w.created_at, g.name AS author_name
+      FROM wishes w
+      LEFT JOIN guests g ON g.id = w.guest_id
+      ${before ? "WHERE w.id < ?" : ""}
+      ORDER BY w.id DESC
+      LIMIT ${WISH_PAGE_SIZE + 1}
+    `, before ? [before] : []);
+
+    const wishes = rows.map((row) => ({
+      id: row.id,
+      message: row.message,
+      created_at: row.created_at,
+      name: row.author_name || "Khách mời"
+    }));
+    const hasMore = wishes.length > WISH_PAGE_SIZE;
+    wishes.length = Math.min(wishes.length, WISH_PAGE_SIZE);
+
+    return res.json({
+      wishes,
+      hasMore,
+      nextCursor: hasMore ? wishes[wishes.length - 1].id : null
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post("/api/public/register", async (req, res, next) => {
+  try {
+    if (req.body?.website) {
+      return res.status(400).json({ success: false, message: "Yêu cầu không hợp lệ." });
+    }
+
+    const ip = getClientIp(req);
+    const cfCountry = (req.get("cf-ipcountry") || "").trim().toUpperCase();
+    const isForeignViaCf = Boolean(cfCountry && cfCountry !== "VN");
+
+    if (isForeignViaCf) {
+      if (!checkRateLimit(`public_reg_foreign_${ip}`, 1, 24 * 60 * 60 * 1000)) {
+        res.setHeader("Retry-After", "86400");
+        return res.status(429).json({
+          success: false,
+          message: "Bạn thao tác quá nhiều lần. Vui lòng thử lại sau ít phút."
+        });
+      }
+      if (!checkRateLimit("public_reg_foreign_global", 10, 60 * 60 * 1000)) {
+        res.setHeader("Retry-After", "1800");
+        return res.status(429).json({
+          success: false,
+          message: "Hệ thống đang giới hạn đăng ký từ khu vực ngoài Việt Nam. Vui lòng thử lại sau."
+        });
+      }
+    } else if (!checkRateLimit(`public_reg_${ip}`, 5, 15 * 60 * 1000)) {
+      res.setHeader("Retry-After", "900");
+      return res.status(429).json({
+        success: false,
+        message: "Bạn thao tác quá nhiều lần. Vui lòng thử lại sau ít phút."
+      });
+    }
+
+    if (!checkRateLimit("public_reg_global_hour", 60, 60 * 60 * 1000)) {
+      res.setHeader("Retry-After", "900");
+      return res.status(429).json({
+        success: false,
+        message: "Lượng đăng ký đang tăng cao. Vui lòng thử lại sau ít phút."
+      });
+    }
+
+    const name = sanitizeText(req.body?.name);
+    if (!name) {
+      return res.status(400).json({
+        success: false,
+        message: "Vui lòng nhập tên của bạn."
+      });
+    }
+    if ([...name].length > 80) {
+      return res.status(400).json({
+        success: false,
+        message: "Tên khách mời tối đa 80 ký tự."
+      });
+    }
+
+    const token = crypto.randomBytes(16).toString("hex");
+    const [result] = await db.query(
+      `INSERT INTO guests (name, token) VALUES (?, ?)`,
+      [name, token]
+    );
+
+    return res.status(201).json({
+      success: true,
+      token,
+      guest: {
+        id: result.insertId,
+        name,
+        attendance: "pending"
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 const GUESTS_HTML_PATH = path.join(PUBLIC_DIR, "guests.html");
 
 function escapeHtmlAttr(str) {
