@@ -1505,6 +1505,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
         token = data.token;
         safeStorageSet(PUBLIC_TOKEN_KEY, token);
+        if (!hasUrlToken && window.history?.replaceState) {
+          window.history.replaceState(null, "", `/invite/${encodeURIComponent(token)}`);
+        }
         currentGuestName = data.guest?.name || name;
         inviteLoaded = true;
         inviteInvalid = false;
@@ -1578,6 +1581,10 @@ document.addEventListener("DOMContentLoaded", () => {
         );
       }
       const data = await response.json();
+      if (!hasUrlToken && token) {
+        window.location.replace(`/invite/${encodeURIComponent(token)}`);
+        return;
+      }
       inviteLoaded = true;
       pollFailures = 0;
       const guest = data.guest || data;
