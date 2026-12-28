@@ -4,11 +4,13 @@ CREATE TABLE IF NOT EXISTS `guests` (
   `id` INT NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(255) NOT NULL,
   `token` VARCHAR(64) DEFAULT NULL,
+  `side` ENUM('groom', 'bride') NOT NULL DEFAULT 'groom',
   `attendance` ENUM('pending', 'yes', 'no') NOT NULL DEFAULT 'pending',
   `created_at` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `token` (`token`),
-  KEY `idx_guests_attendance` (`attendance`)
+  KEY `idx_guests_attendance` (`attendance`),
+  KEY `idx_guests_side` (`side`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `wishes` (

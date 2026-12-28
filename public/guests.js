@@ -1153,8 +1153,15 @@ document.addEventListener("DOMContentLoaded", () => {
       : `scaleY(${progress.toFixed(3)})`;
   }
 
-  const PUBLIC_TOKEN_KEY = "wedding_public_guest_token_v1";
+  const sideMeta = document.querySelector?.('meta[name="wedding-public-side"]')?.getAttribute("content");
   const pathParts = (window.location?.pathname || "/").split("/").filter(Boolean);
+  const pathSide = pathParts.length === 1 && (pathParts[0] === "groom" || pathParts[0] === "bride")
+    ? pathParts[0]
+    : null;
+  const publicSide = (sideMeta === "groom" || sideMeta === "bride") ? sideMeta : pathSide;
+  const PUBLIC_TOKEN_KEY = publicSide
+    ? `wedding_public_guest_token_${publicSide}_v1`
+    : "wedding_public_guest_token_v1";
   let token = null;
   let hasUrlToken = false;
   if (pathParts.length >= 2 && pathParts[0] === "invite") {
@@ -1165,7 +1172,7 @@ document.addEventListener("DOMContentLoaded", () => {
     token = params.get("token");
     hasUrlToken = Boolean(token);
   }
-  if (!token) {
+  if (!token && publicSide) {
     const savedPublicToken = safeStorageGet(PUBLIC_TOKEN_KEY);
     if (savedPublicToken && /^[a-f0-9]{32}$/i.test(savedPublicToken)) {
       token = savedPublicToken;
@@ -1485,6 +1492,11 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
+      if (!publicSide) {
+        showGuestNameFeedback("Đường dẫn đăng ký khách mời không hợp lệ.");
+        return;
+      }
+
       registeringGuestName = true;
       if (confirmGuestNameBtn) confirmGuestNameBtn.disabled = true;
       showGuestNameFeedback("");
@@ -1495,6 +1507,7 @@ document.addEventListener("DOMContentLoaded", () => {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             name,
+            side: publicSide,
             website: guestNameHoneypot?.value || ""
           })
         });

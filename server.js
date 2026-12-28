@@ -15,8 +15,9 @@ app.set("trust proxy", 1);
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, "public");
 const PUBLIC_BASE_URL = (process.env.PUBLIC_BASE_URL || "").trim().replace(/\/+$/, "");
+const VALID_SIDES = new Set(["groom", "bride"]);
 const rawAdminPath = (process.env.ADMIN_PATH || "/admin").trim().replace(/^\/+|\/+$/g, "");
-const ADMIN_PATH = rawAdminPath && !["api", "invite"].includes(rawAdminPath.toLowerCase())
+const ADMIN_PATH = rawAdminPath && !["api", "invite", "groom", "bride"].includes(rawAdminPath.toLowerCase())
   ? `/${rawAdminPath}`
   : "/admin";
 
@@ -233,16 +234,80 @@ async function ensureSessionTable(req, res, next) {
   }
 }
 
+let guestSchemaReady;
+async function ensureGuestsSideSchema() {
+  if (!guestSchemaReady) {
+    guestSchemaReady = (async () => {
+      const [cols] = await db.query(
+        `SELECT COLUMN_NAME
+         FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = 'guests'
+           AND COLUMN_NAME = 'side'
+         LIMIT 1`
+      );
+      if (cols.length === 0) {
+        await db.query(
+          `ALTER TABLE guests
+           ADD COLUMN side ENUM('groom', 'bride') NOT NULL DEFAULT 'groom' AFTER token`
+        );
+      }
+
+      const [indexes] = await db.query(
+        `SELECT INDEX_NAME
+         FROM INFORMATION_SCHEMA.STATISTICS
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = 'guests'
+           AND INDEX_NAME = 'idx_guests_side'
+         LIMIT 1`
+      );
+      if (indexes.length === 0) {
+        await db.query(`ALTER TABLE guests ADD KEY idx_guests_side (side)`);
+      }
+    })().catch((error) => {
+      guestSchemaReady = null;
+      throw error;
+    });
+  }
+  return guestSchemaReady;
+}
+
+async function ensureGuestSchemaMiddleware(req, res, next) {
+  try {
+    await ensureGuestsSideSchema();
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
+
+function getAdminAccounts() {
+  return {
+    groom: {
+      username: sanitizeText(process.env.ADMIN_GROOM_USERNAME),
+      password: typeof process.env.ADMIN_GROOM_PASSWORD === "string" ? process.env.ADMIN_GROOM_PASSWORD : ""
+    },
+    bride: {
+      username: sanitizeText(process.env.ADMIN_BRIDE_USERNAME),
+      password: typeof process.env.ADMIN_BRIDE_PASSWORD === "string" ? process.env.ADMIN_BRIDE_PASSWORD : ""
+    }
+  };
+}
+
 if (process.env.NODE_ENV === "production") {
   if (!process.env.SESSION_SECRET ||
       /^(wedding_long_loan_2026_super_secret|replace_with_a_long_random_secret)/.test(process.env.SESSION_SECRET)) {
     throw new Error("Production requires a private SESSION_SECRET.");
   }
-  const adminUser = sanitizeText(process.env.ADMIN_USERNAME);
-  const adminPass = typeof process.env.ADMIN_PASSWORD === "string" ? process.env.ADMIN_PASSWORD : "";
+  const accounts = getAdminAccounts();
   const weakPasswords = new Set(["123123", "123456", "12345678", "admin", "password", "admin123"]);
-  if (!adminUser || adminPass.length < 8 || weakPasswords.has(adminPass.toLowerCase())) {
-    throw new Error("Production requires a strong ADMIN_USERNAME and ADMIN_PASSWORD (min 8 chars, non-default).");
+  for (const [side, account] of Object.entries(accounts)) {
+    if (!account.username || account.password.length < 8 || weakPasswords.has(account.password.toLowerCase())) {
+      throw new Error(`Production requires a strong ${side.toUpperCase()} admin username and password (min 8 chars, non-default).`);
+    }
+  }
+  if (accounts.groom.username.toLowerCase() === accounts.bride.username.toLowerCase()) {
+    throw new Error("Production requires distinct usernames for groom and bride admins.");
   }
   if (!PUBLIC_BASE_URL) {
     console.warn("SECURITY WARNING: PUBLIC_BASE_URL is not set in production; Host header fallback is active.");
@@ -261,10 +326,22 @@ const adminSession = session({
   }
 });
 
-app.use("/api/admin", ensureSessionTable, adminSession);
+app.use("/api/admin", ensureSessionTable, ensureGuestSchemaMiddleware, adminSession);
+app.use(["/api/invite", "/api/public"], ensureGuestSchemaMiddleware);
+
+function getAdminSide(req) {
+  const side = req.session?.adminSide;
+  if (req.session && req.session.isAdmin === true && VALID_SIDES.has(side)) {
+    return side;
+  }
+  return null;
+}
 
 function requireAdmin(req, res, next) {
-  if (req.session && req.session.isAdmin === true) {
+  const side = getAdminSide(req);
+  if (side) {
+    req.adminSide = side;
+    res.setHeader("X-Admin-Side", side);
     return next();
   }
   return res.status(401).json({
@@ -301,11 +378,19 @@ app.post("/api/admin/login", async (req, res) => {
       });
     }
 
-    const validUser = safeEqual(username, process.env.ADMIN_USERNAME);
-    const validPass = safeEqual(password, process.env.ADMIN_PASSWORD);
-    if (validUser && validPass) {
+    const accounts = getAdminAccounts();
+    const groomMatch = safeEqual(username, accounts.groom.username) && safeEqual(password, accounts.groom.password);
+    const brideMatch = safeEqual(username, accounts.bride.username) && safeEqual(password, accounts.bride.password);
+    const matchedSide = groomMatch && !brideMatch
+      ? "groom"
+      : brideMatch && !groomMatch
+        ? "bride"
+        : null;
+
+    if (matchedSide) {
       await new Promise((resolve, reject) => req.session.regenerate((err) => err ? reject(err) : resolve()));
       req.session.isAdmin = true;
+      req.session.adminSide = matchedSide;
       return req.session.save((err) => {
         if (err) {
           console.error("SESSION SAVE ERROR:", err);
@@ -316,6 +401,7 @@ app.post("/api/admin/login", async (req, res) => {
         }
         return res.json({
           success: true,
+          side: matchedSide,
           message: "Đăng nhập thành công."
         });
       });
@@ -335,8 +421,10 @@ app.post("/api/admin/login", async (req, res) => {
 });
 
 app.get("/api/admin/me", (req, res) => {
+  const side = getAdminSide(req);
   return res.json({
-    loggedIn: !!(req.session && req.session.isAdmin === true)
+    loggedIn: Boolean(side),
+    ...(side ? { side } : {})
   });
 });
 
@@ -352,18 +440,24 @@ app.post("/api/admin/logout", (req, res) => {
         message: "Không thể đăng xuất."
       });
     }
-    res.clearCookie("connect.sid");
+    res.clearCookie("connect.sid", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production"
+    });
     return res.json({ success: true });
   });
 });
 
 app.get("/api/admin/guests", requireAdmin, async (req, res) => {
   try {
-    const [rows] = await db.query(`
-      SELECT id, name, token, attendance, created_at
-      FROM guests
-      ORDER BY id DESC
-    `);
+    const [rows] = await db.query(
+      `SELECT id, name, token, attendance, created_at
+       FROM guests
+       WHERE side = ?
+       ORDER BY id DESC`,
+      [req.adminSide]
+    );
 
     const guests = rows.map((guest) => ({
       id: guest.id,
@@ -396,8 +490,8 @@ app.post("/api/admin/guests", requireAdmin, async (req, res) => {
 
     const token = crypto.randomBytes(16).toString("hex");
     const [result] = await db.query(
-      `INSERT INTO guests (name, token) VALUES (?, ?)`,
-      [name, token]
+      `INSERT INTO guests (name, token, side) VALUES (?, ?, ?)`,
+      [name, token, req.adminSide]
     );
 
     const link = buildInviteLink(req, token);
@@ -407,6 +501,7 @@ app.post("/api/admin/guests", requireAdmin, async (req, res) => {
       id: result.insertId,
       name,
       token,
+      side: req.adminSide,
       attendance: "pending",
       link
     });
@@ -444,14 +539,14 @@ app.post("/api/admin/guests/bulk", requireAdmin, async (req, res) => {
       });
     }
 
-    const placeholders = entries.map(() => "(?, ?)").join(", ");
+    const placeholders = entries.map(() => "(?, ?, ?)").join(", ");
     const values = [];
     for (const entry of entries) {
-      values.push(entry.name, entry.token);
+      values.push(entry.name, entry.token, req.adminSide);
     }
 
     const [result] = await db.query(
-      `INSERT INTO guests (name, token) VALUES ${placeholders}`,
+      `INSERT INTO guests (name, token, side) VALUES ${placeholders}`,
       values
     );
 
@@ -460,6 +555,7 @@ app.post("/api/admin/guests/bulk", requireAdmin, async (req, res) => {
       id: baseId ? baseId + idx : undefined,
       name: entry.name,
       token: entry.token,
+      side: req.adminSide,
       attendance: "pending",
       link: buildInviteLink(req, entry.token)
     }));
@@ -487,7 +583,17 @@ app.delete("/api/admin/guests/:id", requireAdmin, async (req, res) => {
       });
     }
 
-    await db.query(`DELETE FROM guests WHERE id = ?`, [id]);
+    const [result] = await db.query(
+      `DELETE FROM guests WHERE id = ? AND side = ?`,
+      [id, req.adminSide]
+    );
+
+    if (!result.affectedRows) {
+      return res.status(404).json({
+        success: false,
+        message: "Không tìm thấy khách mời thuộc quyền quản lý của bạn."
+      });
+    }
 
     return res.json({ success: true });
   } catch (error) {
@@ -502,12 +608,18 @@ app.delete("/api/admin/guests/:id", requireAdmin, async (req, res) => {
 app.get("/api/admin/wishes", requireAdmin, async (req, res) => {
   try {
     const [rows] = await db.query(`
-      SELECT wishes.id, wishes.message, wishes.created_at, guests.name
+      SELECT wishes.id, wishes.message, wishes.created_at, guests.name, guests.side
       FROM wishes
       INNER JOIN guests ON wishes.guest_id = guests.id
       ORDER BY wishes.id DESC
     `);
-    return res.json(rows);
+    return res.json(rows.map((row) => ({
+      id: row.id,
+      message: row.message,
+      created_at: row.created_at,
+      name: row.name,
+      canDelete: row.side === req.adminSide
+    })));
   } catch (error) {
     console.error("ADMIN WISHES ERROR:", error);
     return res.status(500).json({
@@ -527,7 +639,26 @@ app.delete("/api/admin/wishes/:id", requireAdmin, async (req, res) => {
       });
     }
 
-    await db.query(`DELETE FROM wishes WHERE id = ?`, [id]);
+    const [result] = await db.query(
+      `DELETE wishes FROM wishes
+       INNER JOIN guests ON wishes.guest_id = guests.id
+       WHERE wishes.id = ? AND guests.side = ?`,
+      [id, req.adminSide]
+    );
+
+    if (!result.affectedRows) {
+      const [existing] = await db.query(`SELECT id FROM wishes WHERE id = ? LIMIT 1`, [id]);
+      if (existing.length > 0) {
+        return res.status(403).json({
+          success: false,
+          message: "Bạn chỉ được xóa lời chúc từ khách của bên mình."
+        });
+      }
+      return res.status(404).json({
+        success: false,
+        message: "Lời chúc không tồn tại."
+      });
+    }
 
     return res.json({ success: true });
   } catch (error) {
@@ -798,6 +929,14 @@ app.post("/api/public/register", async (req, res, next) => {
       });
     }
 
+    const side = sanitizeText(req.body?.side).toLowerCase();
+    if (!VALID_SIDES.has(side)) {
+      return res.status(400).json({
+        success: false,
+        message: "Đường dẫn đăng ký khách mời không hợp lệ."
+      });
+    }
+
     const name = sanitizeText(req.body?.name);
     if (!name) {
       return res.status(400).json({
@@ -814,8 +953,8 @@ app.post("/api/public/register", async (req, res, next) => {
 
     const token = crypto.randomBytes(16).toString("hex");
     const [result] = await db.query(
-      `INSERT INTO guests (name, token) VALUES (?, ?)`,
-      [name, token]
+      `INSERT INTO guests (name, token, side) VALUES (?, ?, ?)`,
+      [name, token, side]
     );
 
     return res.status(201).json({
@@ -824,6 +963,7 @@ app.post("/api/public/register", async (req, res, next) => {
       guest: {
         id: result.insertId,
         name,
+        side,
         attendance: "pending"
       }
     });
@@ -842,18 +982,22 @@ function escapeHtmlAttr(str) {
     .replace(/>/g, "&gt;");
 }
 
-async function sendGuestPage(req, res, guestName = "") {
+async function sendGuestPage(req, res, guestName = "", publicSide = "") {
   try {
     const base = getRequestBaseUrl(req);
     const ogImageUrl = escapeHtmlAttr(`${base}/images/og-cover.png`);
     const ogUrl = escapeHtmlAttr(`${base}${req.originalUrl}`);
     let html = await fs.promises.readFile(GUESTS_HTML_PATH, "utf8");
 
+    const sideMeta = VALID_SIDES.has(publicSide)
+      ? `\n  <meta name="wedding-public-side" content="${escapeHtmlAttr(publicSide)}" />`
+      : "";
+
     html = html
       .replace(/content="\/images\/og-cover\.png"/g, `content="${ogImageUrl}"`)
       .replace(
         '<meta property="og:type" content="website" />',
-        `<meta property="og:type" content="website" />\n  <meta property="og:url" content="${ogUrl}" />`
+        `<meta property="og:type" content="website" />\n  <meta property="og:url" content="${ogUrl}" />${sideMeta}`
       );
 
     if (guestName) {
@@ -911,8 +1055,16 @@ app.get("/invite/:token", async (req, res) => {
   return sendGuestPage(req, res, guestName);
 });
 
+app.get(["/groom", "/groom/"], (req, res) => {
+  return sendGuestPage(req, res, "", "groom");
+});
+
+app.get(["/bride", "/bride/"], (req, res) => {
+  return sendGuestPage(req, res, "", "bride");
+});
+
 app.get("/", (req, res) => {
-  return sendGuestPage(req, res, "");
+  return sendNotFoundPage(res);
 });
 
 app.use("/api", (req, res) => {

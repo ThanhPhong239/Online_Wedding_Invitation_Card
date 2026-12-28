@@ -28,6 +28,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const adminWishes = document.getElementById("admin-wishes");
   const wishCount = document.getElementById("wish-count");
+  const adminBrandTitle = document.getElementById("admin-brand-title");
+  const adminBrandSubtitle = document.getElementById("admin-brand-subtitle");
 
   const adminTabs = document.querySelectorAll(".admin-tab");
   const tabPanels = document.querySelectorAll("[data-tab-panel]");
@@ -64,6 +66,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let allGuests = [];
   let activeFilter = "all";
   let searchQuery = "";
+  let currentAdminSide = null;
 
   function foldText(str) {
     return String(str || "")
@@ -153,18 +156,76 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       throw error;
     }
+    const serverSide = response.headers?.get?.("X-Admin-Side");
+    if ((serverSide === "groom" || serverSide === "bride") && currentAdminSide && serverSide !== currentAdminSide) {
+      applyAdminSide(serverSide);
+    }
     return data;
   }
 
   // =====================================================
   // SCREEN SWITCHING
   // =====================================================
+  function applyAdminSide(side) {
+    currentAdminSide = side === "groom" || side === "bride" ? side : null;
+    if (currentAdminSide === "groom") {
+      document.title = "Ngọc Long (Nhà Trai) - Wedding Admin";
+      if (adminBrandTitle) adminBrandTitle.textContent = "NGỌC LONG — NHÀ TRAI";
+      if (adminBrandSubtitle) adminBrandSubtitle.textContent = "Quản lý khách mời Chú rể";
+    } else if (currentAdminSide === "bride") {
+      document.title = "Thanh Loan (Nhà Gái) - Wedding Admin";
+      if (adminBrandTitle) adminBrandTitle.textContent = "THANH LOAN — NHÀ GÁI";
+      if (adminBrandSubtitle) adminBrandSubtitle.textContent = "Quản lý khách mời Cô dâu";
+    } else {
+      document.title = "Long & Loan - Wedding Admin Dashboard";
+      if (adminBrandTitle) adminBrandTitle.textContent = "LONG & LOAN";
+      if (adminBrandSubtitle) adminBrandSubtitle.textContent = "Wedding Admin Portal";
+    }
+  }
+
+  function resetAdminState() {
+    allGuests = [];
+    lastBulkCreated = [];
+    searchQuery = "";
+    activeFilter = "all";
+    if (guestSearch) guestSearch.value = "";
+    filterPills.forEach((p) => p.classList.toggle("active", p.dataset.filter === "all"));
+    updateStats([]);
+    if (guestTable) guestTable.innerHTML = "";
+    if (guestCount) guestCount.textContent = "0";
+    if (guestEmpty) {
+      guestEmpty.textContent = "Chưa có khách mời nào.";
+      guestEmpty.style.display = "block";
+    }
+    if (guestTableWrapper) guestTableWrapper.classList.add("hidden");
+    if (adminWishes) adminWishes.innerHTML = "";
+    if (wishCount) wishCount.textContent = "0";
+    if (createMessage) {
+      createMessage.textContent = "";
+      createMessage.className = "message";
+    }
+    if (createdLinkBox) createdLinkBox.classList.add("hidden");
+    if (createdLink) createdLink.value = "";
+    if (bulkMessage) {
+      bulkMessage.textContent = "";
+      bulkMessage.className = "message";
+    }
+    if (bulkProgress) bulkProgress.classList.add("hidden");
+    if (bulkResultsBox) bulkResultsBox.classList.add("hidden");
+    if (bulkResults) bulkResults.value = "";
+    if (bulkErrorsBox) bulkErrorsBox.classList.add("hidden");
+    if (bulkErrorList) bulkErrorList.innerHTML = "";
+  }
+
   function showLogin() {
+    applyAdminSide(null);
+    resetAdminState();
     loginScreen.classList.remove("hidden");
     adminScreen.classList.add("hidden");
   }
 
-  function showAdmin() {
+  function showAdmin(side) {
+    applyAdminSide(side);
     loginScreen.classList.add("hidden");
     adminScreen.classList.remove("hidden");
     loadGuests();
@@ -175,7 +236,7 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const data = await getJson("/api/admin/me");
       if (data.loggedIn) {
-        showAdmin();
+        showAdmin(data.side);
       } else {
         showLogin();
       }
@@ -190,8 +251,10 @@ document.addEventListener("DOMContentLoaded", () => {
   // =====================================================
   loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const username = document.getElementById("username").value.trim();
-    const password = document.getElementById("password").value;
+    const usernameInput = document.getElementById("username");
+    const passwordInput = document.getElementById("password");
+    const username = usernameInput.value.trim();
+    const password = passwordInput.value;
     const btnLogin = document.getElementById("btn-login");
     const btnLoginLabel = document.getElementById("btn-login-label");
 
@@ -201,12 +264,13 @@ document.addEventListener("DOMContentLoaded", () => {
     if (btnLoginLabel) btnLoginLabel.textContent = "Đang xác thực...";
 
     try {
-      await getJson("/api/admin/login", {
+      const data = await getJson("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password })
       });
-      showAdmin();
+      passwordInput.value = "";
+      showAdmin(data.side);
     } catch (err) {
       console.error("LOGIN ERROR:", err);
       loginMessage.textContent = err.message;
@@ -439,6 +503,12 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  function getSideFileSuffix() {
+    if (currentAdminSide === "bride") return "nha-gai";
+    if (currentAdminSide === "groom") return "nha-trai";
+    return "khach-moi";
+  }
+
   if (exportGuestsCsvBtn) {
     exportGuestsCsvBtn.addEventListener("click", () => {
       if (!allGuests.length) {
@@ -457,17 +527,7 @@ document.addEventListener("DOMContentLoaded", () => {
           g.created_at ? new Date(g.created_at).toLocaleString("vi-VN") : ""
         ])
       ];
-      downloadBlob(buildCsv(rows), "danh-sach-khach-moi.csv", "text/csv;charset=utf-8");
-    });
-  }
-
-  const previewButton = document.querySelector(".preview-button");
-  if (previewButton) {
-    previewButton.addEventListener("click", (e) => {
-      if (!allGuests.length || !/^https?:\/\//i.test(allGuests[0].link || "")) {
-        e.preventDefault();
-        alert("Hãy tạo ít nhất 1 khách mời để xem thiệp mẫu.");
-      }
+      downloadBlob(buildCsv(rows), `danh-sach-khach-moi-${getSideFileSuffix()}.csv`, "text/csv;charset=utf-8");
     });
   }
 
@@ -478,10 +538,6 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error("Dữ liệu khách không hợp lệ.");
       }
       allGuests = guests;
-      if (previewButton) {
-        const sampleLink = allGuests[0]?.link;
-        previewButton.href = /^https?:\/\//i.test(sampleLink || "") ? sampleLink : "#";
-      }
       updateStats(allGuests);
       renderGuestsTable();
     } catch (err) {
@@ -557,15 +613,16 @@ document.addEventListener("DOMContentLoaded", () => {
         messageP.className = "admin-wish-message";
         messageP.textContent = wish.message;
 
-        const delBtn = document.createElement("button");
-        delBtn.className = "delete-wish-btn";
-        delBtn.type = "button";
-        delBtn.textContent = "Xóa lời chúc";
-        delBtn.addEventListener("click", () => deleteWish(wish.id));
-
         item.appendChild(header);
         item.appendChild(messageP);
-        item.appendChild(delBtn);
+        if (wish.canDelete) {
+          const delBtn = document.createElement("button");
+          delBtn.className = "delete-wish-btn";
+          delBtn.type = "button";
+          delBtn.textContent = "Xóa lời chúc";
+          delBtn.addEventListener("click", () => deleteWish(wish.id));
+          item.appendChild(delBtn);
+        }
 
         fragment.appendChild(item);
       });
@@ -602,7 +659,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const bulkMessage = document.getElementById("bulk-message");
   const bulkResultsBox = document.getElementById("bulk-results-box");
   const bulkResults = document.getElementById("bulk-results");
-  const bulkCopyButton = document.getElementById("bulk-copy-button");
   const bulkDownloadButton = document.getElementById("bulk-download-button");
   const bulkDownloadCsvButton = document.getElementById("bulk-download-csv-button");
   const bulkErrorsBox = document.getElementById("bulk-errors-box");
@@ -757,22 +813,10 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  if (bulkCopyButton && bulkResults) {
-    bulkCopyButton.addEventListener("click", async () => {
-      const ok = await copyToClipboard(bulkResults.value);
-      if (ok) {
-        bulkCopyButton.textContent = "✓ Đã sao chép";
-        setTimeout(() => { bulkCopyButton.textContent = "Sao chép tất cả"; }, 1500);
-      } else {
-        alert("Không thể sao chép link.");
-      }
-    });
-  }
-
   if (bulkDownloadButton && bulkResults) {
     bulkDownloadButton.addEventListener("click", () => {
       if (!bulkResults.value) return;
-      downloadBlob(bulkResults.value, "link-thiep-cuoi.txt", "text/plain;charset=utf-8");
+      downloadBlob(bulkResults.value, `link-thiep-cuoi-${getSideFileSuffix()}.txt`, "text/plain;charset=utf-8");
     });
   }
 
@@ -783,7 +827,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ["STT", "Tên khách mời", "Link thiệp mời"],
         ...lastBulkCreated.map((item, idx) => [idx + 1, item.name, item.link])
       ];
-      downloadBlob(buildCsv(rows), "link-thiep-cuoi.csv", "text/csv;charset=utf-8");
+      downloadBlob(buildCsv(rows), `link-thiep-cuoi-${getSideFileSuffix()}.csv`, "text/csv;charset=utf-8");
     });
   }
 
