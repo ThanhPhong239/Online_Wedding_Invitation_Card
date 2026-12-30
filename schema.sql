@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS `guests` (
   `token` VARCHAR(64) DEFAULT NULL,
   `side` ENUM('groom', 'bride') NOT NULL DEFAULT 'groom',
   `attendance` ENUM('pending', 'yes', 'no') NOT NULL DEFAULT 'pending',
+  `hide_gift` TINYINT(1) NOT NULL DEFAULT 0,
   `created_at` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `token` (`token`),

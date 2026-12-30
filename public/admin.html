@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin.css?v=20261118">
+  <link rel="stylesheet" href="/admin.css?v=20261230">
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#a30f2c">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -179,6 +179,10 @@
             + Tạo link
           </button>
         </form>
+        <label class="gift-option-check" for="create-hide-gift">
+          <input id="create-hide-gift" type="checkbox">
+          <span>Ẩn phần Hộp Mừng Cưới cho khách này</span>
+        </label>
 
         <div id="create-message" class="message" role="alert"></div>
 
@@ -206,6 +210,10 @@
           aria-label="Danh sách khách mời"
         ></textarea>
         <p class="bulk-count"><span id="bulk-count">0</span> khách hợp lệ (tự động bỏ dòng trống &amp; trùng tên).</p>
+        <label class="gift-option-check" for="bulk-hide-gift">
+          <input id="bulk-hide-gift" type="checkbox">
+          <span>Ẩn phần Hộp Mừng Cưới cho toàn bộ danh sách này</span>
+        </label>
 
         <div class="bulk-actions">
           <button id="bulk-start-button" class="primary-button" type="button">Bắt đầu tạo</button>
@@ -275,6 +283,7 @@
                 <th>Tên khách</th>
                 <th>Link thiệp</th>
                 <th>Xác nhận</th>
+                <th>Mừng cưới</th>
                 <th>Copy Link</th>
                 <th>Thao tác</th>
               </tr>
@@ -303,6 +312,6 @@
   </section>
 
   <script src="/request.js?v=20261118" defer></script>
-  <script src="/admin.js?v=20261228a" defer></script>
+  <script src="/admin.js?v=20261230" defer></script>
 </body>
 </html>

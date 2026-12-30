@@ -1381,6 +1381,15 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  const giftCard = document.getElementById("card-6");
+
+  function applyGiftVisibility(hideGift) {
+    if (!giftCard) return;
+    const isHidden = Boolean(hideGift);
+    giftCard.hidden = isHidden;
+    giftCard.style.display = isHidden ? "none" : "";
+  }
+
   async function loadGuest() {
     if (!token) {
       await loadPublicWishes(false);
@@ -1414,6 +1423,7 @@ document.addEventListener("DOMContentLoaded", () => {
       inviteLoaded = true;
       pollFailures = 0;
       const guest = data.guest || data;
+      applyGiftVisibility(guest?.hide_gift);
 
       if (guest && guest.name) {
         currentGuestName = guest.name;

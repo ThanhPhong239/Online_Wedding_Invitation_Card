@@ -7,6 +7,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const logoutButton = document.getElementById("logout-button");
 
   const guestName = document.getElementById("guest-name");
+  const createHideGift = document.getElementById("create-hide-gift");
   const createButton = document.getElementById("create-link-button");
   const createMessage = document.getElementById("create-message");
   const createdLinkBox = document.getElementById("created-link-box");
@@ -204,6 +205,8 @@ document.addEventListener("DOMContentLoaded", () => {
       createMessage.textContent = "";
       createMessage.className = "message";
     }
+    if (createHideGift) createHideGift.checked = false;
+    if (bulkHideGift) bulkHideGift.checked = false;
     if (createdLinkBox) createdLinkBox.classList.add("hidden");
     if (createdLink) createdLink.value = "";
     if (bulkMessage) {
@@ -301,13 +304,13 @@ document.addEventListener("DOMContentLoaded", () => {
     createGuest();
   });
 
-  async function createGuestByName(name) {
+  async function createGuestByName(name, hideGift = false) {
     const data = await getJson("/api/admin/guests", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name })
+      body: JSON.stringify({ name, hide_gift: Boolean(hideGift) })
     });
-    return { name: data.name, link: data.link };
+    return { name: data.name, link: data.link, hide_gift: Boolean(data.hide_gift) };
   }
 
   async function createGuest() {
@@ -320,15 +323,19 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
+    const hideGift = Boolean(createHideGift?.checked);
     createButton.disabled = true;
     createButton.textContent = "Đang tạo...";
     createMessage.textContent = "";
 
     try {
-      const data = await createGuestByName(name);
+      const data = await createGuestByName(name, hideGift);
 
       guestName.value = "";
-      createMessage.textContent = `✓ Đã tạo link cho "${data.name}"`;
+      if (createHideGift) createHideGift.checked = false;
+      createMessage.textContent = data.hide_gift
+        ? `✓ Đã tạo link cho "${data.name}" (đang ẩn Hộp Mừng Cưới)`
+        : `✓ Đã tạo link cho "${data.name}"`;
       createMessage.className = "message success";
 
       if (createdLinkBox && createdLink) {
@@ -376,6 +383,36 @@ document.addEventListener("DOMContentLoaded", () => {
     if (statYes) statYes.textContent = String(yes);
     if (statNo) statNo.textContent = String(no);
     if (statPending) statPending.textContent = String(pending);
+  }
+
+  function applyGiftButtonState(button, hideGift) {
+    const isHidden = Boolean(hideGift);
+    button.className = `gift-toggle-button ${isHidden ? "is-hidden" : "is-visible"}`;
+    button.textContent = isHidden ? "Đang ẩn" : "Đang hiện";
+    button.setAttribute("aria-pressed", String(isHidden));
+    button.title = isHidden
+      ? "Hộp Mừng Cưới đang ẩn — bấm để hiện lại"
+      : "Hộp Mừng Cưới đang hiện — bấm để ẩn đi";
+  }
+
+  async function toggleGuestGiftVisibility(guest, button) {
+    if (button.disabled) return;
+    const nextHideGift = !Boolean(guest.hide_gift);
+    button.disabled = true;
+    button.textContent = "Đang lưu...";
+    try {
+      const data = await getJson(`/api/admin/guests/${guest.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hide_gift: nextHideGift })
+      });
+      guest.hide_gift = Boolean(data.hide_gift);
+    } catch (err) {
+      alert(err.message || "Không thể cập nhật trạng thái mừng cưới.");
+    } finally {
+      button.disabled = false;
+      applyGiftButtonState(button, guest.hide_gift);
+    }
   }
 
   function createAttendanceBadge(attendance) {
@@ -447,6 +484,13 @@ document.addEventListener("DOMContentLoaded", () => {
       attendanceCell.className = "attendance-cell";
       attendanceCell.appendChild(createAttendanceBadge(guest.attendance));
 
+      const giftCell = document.createElement("td");
+      const giftBtn = document.createElement("button");
+      giftBtn.type = "button";
+      applyGiftButtonState(giftBtn, guest.hide_gift);
+      giftBtn.addEventListener("click", () => toggleGuestGiftVisibility(guest, giftBtn));
+      giftCell.appendChild(giftBtn);
+
       const copyCell = document.createElement("td");
       const copyBtn = document.createElement("button");
       copyBtn.className = "copy-button";
@@ -478,6 +522,7 @@ document.addEventListener("DOMContentLoaded", () => {
       row.appendChild(nameCell);
       row.appendChild(linkCell);
       row.appendChild(attendanceCell);
+      row.appendChild(giftCell);
       row.appendChild(copyCell);
       row.appendChild(deleteCell);
       fragment.appendChild(row);
@@ -518,11 +563,12 @@ document.addEventListener("DOMContentLoaded", () => {
       const statusLabel = (s) =>
         s === "yes" ? "Có tham dự" : s === "no" ? "Không tham dự" : "Chưa xác nhận";
       const rows = [
-        ["STT", "Tên khách mời", "Trạng thái xác nhận", "Link thiệp mời", "Ngày tạo"],
+        ["STT", "Tên khách mời", "Trạng thái xác nhận", "Hộp mừng cưới", "Link thiệp mời", "Ngày tạo"],
         ...allGuests.map((g, idx) => [
           idx + 1,
           g.name,
           statusLabel(g.attendance),
+          g.hide_gift ? "Đang ẩn" : "Hiển thị",
           g.link,
           g.created_at ? new Date(g.created_at).toLocaleString("vi-VN") : ""
         ])
@@ -649,6 +695,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // BULK CREATE (BATCHED API — FAST & ZERO 429 ERRORS)
   // =====================================================
   const bulkList = document.getElementById("bulk-guest-list");
+  const bulkHideGift = document.getElementById("bulk-hide-gift");
   const bulkCount = document.getElementById("bulk-count");
   const bulkStartButton = document.getElementById("bulk-start-button");
   const bulkStopButton = document.getElementById("bulk-stop-button");
@@ -717,7 +764,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  async function runBulkCreate(guests) {
+  async function runBulkCreate(guests, hideGift = false) {
     bulkRunning = true;
     bulkStopRequested = false;
     lastBulkCreated = [];
@@ -751,7 +798,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const data = await getJson("/api/admin/guests/bulk", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ names: chunk })
+          body: JSON.stringify({ names: chunk, hide_gift: Boolean(hideGift) })
         });
         for (const item of data.created || []) {
           results.push({ name: item.name, link: item.link });
@@ -776,6 +823,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (bulkProgressCurrent) bulkProgressCurrent.textContent = "";
     if (bulkMessage) {
       const stopped = bulkStopRequested;
+      if (!stopped && !errors.length && bulkHideGift) {
+        bulkHideGift.checked = false;
+      }
       bulkMessage.textContent = stopped
         ? `Đã dừng: tạo được ${results.length}/${guests.length} link (${errors.length} lỗi).`
         : `Hoàn tất: tạo thành công ${results.length}/${guests.length} link (${errors.length} lỗi).`;
@@ -799,7 +849,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         return;
       }
-      runBulkCreate(parsed.guests);
+      runBulkCreate(parsed.guests, Boolean(bulkHideGift?.checked));
     });
   }
 

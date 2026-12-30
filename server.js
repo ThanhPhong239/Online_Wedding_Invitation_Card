@@ -51,6 +51,10 @@ function sanitizeText(str) {
   return typeof str === "string" ? str.trim() : "";
 }
 
+function parseBooleanFlag(value) {
+  return value === true || value === 1 || value === "1" || value === "true";
+}
+
 function safeEqual(input, expected) {
   if (typeof input !== "string" || typeof expected !== "string" || !expected) return false;
   const hashA = crypto.createHash("sha256").update(input, "utf8").digest();
@@ -264,6 +268,21 @@ async function ensureGuestsSideSchema() {
       if (indexes.length === 0) {
         await db.query(`ALTER TABLE guests ADD KEY idx_guests_side (side)`);
       }
+
+      const [hideGiftCols] = await db.query(
+        `SELECT COLUMN_NAME
+         FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = 'guests'
+           AND COLUMN_NAME = 'hide_gift'
+         LIMIT 1`
+      );
+      if (hideGiftCols.length === 0) {
+        await db.query(
+          `ALTER TABLE guests
+           ADD COLUMN hide_gift TINYINT(1) NOT NULL DEFAULT 0 AFTER attendance`
+        );
+      }
     })().catch((error) => {
       guestSchemaReady = null;
       throw error;
@@ -452,7 +471,7 @@ app.post("/api/admin/logout", (req, res) => {
 app.get("/api/admin/guests", requireAdmin, async (req, res) => {
   try {
     const [rows] = await db.query(
-      `SELECT id, name, token, attendance, created_at
+      `SELECT id, name, token, attendance, hide_gift, created_at
        FROM guests
        WHERE side = ?
        ORDER BY id DESC`,
@@ -465,6 +484,7 @@ app.get("/api/admin/guests", requireAdmin, async (req, res) => {
       token: guest.token,
       created_at: guest.created_at,
       attendance: guest.attendance,
+      hide_gift: Boolean(guest.hide_gift),
       link: buildInviteLink(req, guest.token)
     }));
 
@@ -488,10 +508,11 @@ app.post("/api/admin/guests", requireAdmin, async (req, res) => {
       });
     }
 
+    const hideGift = parseBooleanFlag(req.body?.hide_gift);
     const token = crypto.randomBytes(16).toString("hex");
     const [result] = await db.query(
-      `INSERT INTO guests (name, token, side) VALUES (?, ?, ?)`,
-      [name, token, req.adminSide]
+      `INSERT INTO guests (name, token, side, hide_gift) VALUES (?, ?, ?, ?)`,
+      [name, token, req.adminSide, hideGift ? 1 : 0]
     );
 
     const link = buildInviteLink(req, token);
@@ -503,6 +524,7 @@ app.post("/api/admin/guests", requireAdmin, async (req, res) => {
       token,
       side: req.adminSide,
       attendance: "pending",
+      hide_gift: hideGift,
       link
     });
   } catch (error) {
@@ -524,6 +546,7 @@ app.post("/api/admin/guests/bulk", requireAdmin, async (req, res) => {
       });
     }
 
+    const hideGift = parseBooleanFlag(req.body?.hide_gift);
     const entries = [];
     for (const item of rawNames) {
       const name = sanitizeText(item);
@@ -539,14 +562,14 @@ app.post("/api/admin/guests/bulk", requireAdmin, async (req, res) => {
       });
     }
 
-    const placeholders = entries.map(() => "(?, ?, ?)").join(", ");
+    const placeholders = entries.map(() => "(?, ?, ?, ?)").join(", ");
     const values = [];
     for (const entry of entries) {
-      values.push(entry.name, entry.token, req.adminSide);
+      values.push(entry.name, entry.token, req.adminSide, hideGift ? 1 : 0);
     }
 
     const [result] = await db.query(
-      `INSERT INTO guests (name, token, side) VALUES ${placeholders}`,
+      `INSERT INTO guests (name, token, side, hide_gift) VALUES ${placeholders}`,
       values
     );
 
@@ -557,6 +580,7 @@ app.post("/api/admin/guests/bulk", requireAdmin, async (req, res) => {
       token: entry.token,
       side: req.adminSide,
       attendance: "pending",
+      hide_gift: hideGift,
       link: buildInviteLink(req, entry.token)
     }));
 
@@ -569,6 +593,50 @@ app.post("/api/admin/guests/bulk", requireAdmin, async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Không thể tạo danh sách link khách hàng loạt."
+    });
+  }
+});
+
+app.patch("/api/admin/guests/:id", requireAdmin, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "ID khách không hợp lệ."
+      });
+    }
+
+    if (typeof req.body?.hide_gift !== "boolean") {
+      return res.status(400).json({
+        success: false,
+        message: "Trạng thái ẩn/hiện mừng cưới không hợp lệ."
+      });
+    }
+
+    const hideGift = req.body.hide_gift;
+    const [result] = await db.query(
+      `UPDATE guests SET hide_gift = ? WHERE id = ? AND side = ?`,
+      [hideGift ? 1 : 0, id, req.adminSide]
+    );
+
+    if (!result.affectedRows) {
+      return res.status(404).json({
+        success: false,
+        message: "Không tìm thấy khách mời thuộc quyền quản lý của bạn."
+      });
+    }
+
+    return res.json({
+      success: true,
+      id,
+      hide_gift: hideGift
+    });
+  } catch (error) {
+    console.error("UPDATE GUEST GIFT VISIBILITY ERROR:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Không thể cập nhật trạng thái mừng cưới."
     });
   }
 });
@@ -674,7 +742,7 @@ const WISH_PAGE_SIZE = 50;
 
 async function readInvitation(token, before) {
   const [rows] = await db.query(`
-    SELECT g.id, g.name, g.attendance,
+    SELECT g.id, g.name, g.attendance, g.hide_gift,
            w.id AS wish_id, w.message, w.created_at, authors.name AS author_name
     FROM guests g
     LEFT JOIN (
@@ -695,7 +763,12 @@ async function readInvitation(token, before) {
   wishes.length = Math.min(wishes.length, WISH_PAGE_SIZE);
   return {
     success: true,
-    guest: { id: rows[0].id, name: rows[0].name, attendance: rows[0].attendance },
+    guest: {
+      id: rows[0].id,
+      name: rows[0].name,
+      attendance: rows[0].attendance,
+      hide_gift: Boolean(rows[0].hide_gift)
+    },
     wishes, hasMore,
     nextCursor: hasMore ? wishes[wishes.length - 1].id : null
   };
@@ -982,7 +1055,7 @@ function escapeHtmlAttr(str) {
     .replace(/>/g, "&gt;");
 }
 
-async function sendGuestPage(req, res, guestName = "", publicSide = "") {
+async function sendGuestPage(req, res, guestName = "", publicSide = "", hideGift = false) {
   try {
     const base = getRequestBaseUrl(req);
     const ogImageUrl = escapeHtmlAttr(`${base}/images/og-cover.png`);
@@ -999,6 +1072,10 @@ async function sendGuestPage(req, res, guestName = "", publicSide = "") {
         '<meta property="og:type" content="website" />',
         `<meta property="og:type" content="website" />\n  <meta property="og:url" content="${ogUrl}" />${sideMeta}`
       );
+
+    if (hideGift) {
+      html = html.replace('<section id="card-6"', '<section id="card-6" hidden style="display:none"');
+    }
 
     if (guestName) {
       const shareTitle = escapeHtmlAttr(`Trân trọng kính mời ${guestName} — Thiệp Cưới Ngọc Long & Thanh Loan`);
@@ -1039,20 +1116,23 @@ app.get([ADMIN_PATH, `${ADMIN_PATH}/`], async (req, res) => {
 
 app.get("/invite/:token", async (req, res) => {
   let guestName = "";
+  let hideGift = false;
   const token = req.params.token;
   if (!/^[a-f0-9]{32}$/i.test(token)) {
     return sendNotFoundPage(res);
   }
   try {
-    const [rows] = await db.query(`SELECT name FROM guests WHERE token = ? LIMIT 1`, [token]);
+    await ensureGuestsSideSchema();
+    const [rows] = await db.query(`SELECT name, hide_gift FROM guests WHERE token = ? LIMIT 1`, [token]);
     if (rows.length === 0) {
       return sendNotFoundPage(res);
     }
     if (rows[0].name) guestName = rows[0].name;
+    hideGift = Boolean(rows[0].hide_gift);
   } catch {
 
   }
-  return sendGuestPage(req, res, guestName);
+  return sendGuestPage(req, res, guestName, "", hideGift);
 });
 
 app.get(["/groom", "/groom/"], (req, res) => {
