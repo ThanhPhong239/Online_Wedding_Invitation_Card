@@ -221,6 +221,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function showLogin() {
+    closeAdminEvents();
     applyAdminSide(null);
     resetAdminState();
     loginScreen.classList.remove("hidden");
@@ -233,6 +234,7 @@ document.addEventListener("DOMContentLoaded", () => {
     adminScreen.classList.remove("hidden");
     loadGuests();
     loadWishes();
+    connectAdminEvents();
   }
 
   async function checkLogin() {
@@ -881,10 +883,121 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  let adminEventSource = null;
+  let guestSyncTimer = null;
+  let wishSyncTimer = null;
+
+  function scheduleGuestsReload() {
+    if (guestSyncTimer) return;
+    guestSyncTimer = setTimeout(() => {
+      guestSyncTimer = null;
+      if (!adminScreen.classList.contains("hidden") && !bulkRunning) {
+        loadGuests();
+      }
+    }, 80);
+  }
+
+  function scheduleWishesReload() {
+    if (wishSyncTimer) return;
+    wishSyncTimer = setTimeout(() => {
+      wishSyncTimer = null;
+      if (!adminScreen.classList.contains("hidden") && !bulkRunning) {
+        loadWishes();
+      }
+    }, 100);
+  }
+
+  function closeAdminEvents() {
+    if (adminEventSource) {
+      adminEventSource.close();
+      adminEventSource = null;
+    }
+    if (guestSyncTimer) {
+      clearTimeout(guestSyncTimer);
+      guestSyncTimer = null;
+    }
+    if (wishSyncTimer) {
+      clearTimeout(wishSyncTimer);
+      wishSyncTimer = null;
+    }
+  }
+
+  function applyRealtimeGuestChange(payload) {
+    if (!payload || typeof payload !== "object") {
+      scheduleGuestsReload();
+      return;
+    }
+
+    if ((payload.type === "attendance" || payload.type === "gift") && payload.id != null) {
+      const target = allGuests.find((g) => Number(g.id) === Number(payload.id));
+      if (target) {
+        if (payload.type === "attendance" && (payload.attendance === "yes" || payload.attendance === "no" || payload.attendance === "pending")) {
+          target.attendance = payload.attendance;
+        }
+        if (payload.type === "gift" && typeof payload.hide_gift === "boolean") {
+          target.hide_gift = payload.hide_gift;
+        }
+        updateStats(allGuests);
+        renderGuestsTable();
+        return;
+      }
+    }
+
+    scheduleGuestsReload();
+  }
+
+  function connectAdminEvents() {
+    if (
+      typeof EventSource !== "function" ||
+      document.hidden ||
+      adminScreen.classList.contains("hidden")
+    ) {
+      return;
+    }
+    if (adminEventSource && adminEventSource.readyState !== EventSource.CLOSED) {
+      return;
+    }
+
+    const es = new EventSource("/api/admin/events");
+    adminEventSource = es;
+
+    es.addEventListener("guests-changed", (event) => {
+      let payload = null;
+      try {
+        payload = event.data ? JSON.parse(event.data) : null;
+      } catch {
+        payload = null;
+      }
+      applyRealtimeGuestChange(payload);
+    });
+
+    es.addEventListener("wishes-changed", () => {
+      scheduleWishesReload();
+    });
+
+    es.onerror = () => {
+      if (adminScreen.classList.contains("hidden") || document.hidden) {
+        closeAdminEvents();
+      }
+    };
+  }
+
   // =====================================================
   // INITIALIZE & AUTO-REFRESH
   // =====================================================
   checkLogin();
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      closeAdminEvents();
+    } else if (!adminScreen.classList.contains("hidden")) {
+      loadGuests();
+      loadWishes();
+      connectAdminEvents();
+    }
+  });
+
+  window.addEventListener("pagehide", closeAdminEvents);
 
   let isRefreshing = false;
   setInterval(async () => {

@@ -47,6 +47,95 @@ const rateLimitCleanup = setInterval(() => {
 }, 60000);
 rateLimitCleanup.unref();
 
+const inviteStreams = new Map();
+const adminStreams = new Map();
+
+function initSseResponse(req, res) {
+  req.setTimeout?.(0);
+  res.setTimeout?.(0);
+  res.status(200);
+  res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
+  res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no");
+  res.flushHeaders?.();
+}
+
+function writeSseEvent(res, eventName, payload) {
+  if (res.writableEnded || res.destroyed) return false;
+  try {
+    res.write(`event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function registerSseClient(streamMap, key, req, res) {
+  let clients = streamMap.get(key);
+  if (!clients) {
+    clients = new Set();
+    streamMap.set(key, clients);
+  }
+  clients.add(res);
+
+  const cleanup = () => {
+    const set = streamMap.get(key);
+    if (!set) return;
+    set.delete(res);
+    if (set.size === 0) {
+      streamMap.delete(key);
+    }
+  };
+  req.on("close", cleanup);
+  res.on("close", cleanup);
+}
+
+function broadcastSse(streamMap, key, eventName, payload) {
+  const clients = streamMap.get(key);
+  if (!clients || clients.size === 0) return;
+  for (const clientRes of Array.from(clients)) {
+    if (!writeSseEvent(clientRes, eventName, payload)) {
+      clients.delete(clientRes);
+    }
+  }
+  if (clients.size === 0) {
+    streamMap.delete(key);
+  }
+}
+
+function broadcastToInvite(token, eventName, payload) {
+  if (!token) return;
+  broadcastSse(inviteStreams, String(token).toLowerCase(), eventName, payload);
+}
+
+function broadcastToAdmin(side, eventName, payload) {
+  if (!VALID_SIDES.has(side)) return;
+  broadcastSse(adminStreams, side, eventName, payload);
+}
+
+const sseHeartbeatTimer = setInterval(() => {
+  for (const streamMap of [inviteStreams, adminStreams]) {
+    for (const [key, clients] of streamMap.entries()) {
+      for (const clientRes of Array.from(clients)) {
+        if (clientRes.writableEnded || clientRes.destroyed) {
+          clients.delete(clientRes);
+          continue;
+        }
+        try {
+          clientRes.write(": ping\n\n");
+        } catch {
+          clients.delete(clientRes);
+        }
+      }
+      if (clients.size === 0) {
+        streamMap.delete(key);
+      }
+    }
+  }
+}, 25000);
+sseHeartbeatTimer.unref();
+
 function sanitizeText(str) {
   return typeof str === "string" ? str.trim() : "";
 }
@@ -516,6 +605,10 @@ app.post("/api/admin/guests", requireAdmin, async (req, res) => {
     );
 
     const link = buildInviteLink(req, token);
+    broadcastToAdmin(req.adminSide, "guests-changed", {
+      type: "create",
+      id: result.insertId
+    });
 
     return res.status(201).json({
       success: true,
@@ -584,6 +677,8 @@ app.post("/api/admin/guests/bulk", requireAdmin, async (req, res) => {
       link: buildInviteLink(req, entry.token)
     }));
 
+    broadcastToAdmin(req.adminSide, "guests-changed", { type: "create" });
+
     return res.status(201).json({
       success: true,
       created
@@ -615,17 +710,33 @@ app.patch("/api/admin/guests/:id", requireAdmin, async (req, res) => {
     }
 
     const hideGift = req.body.hide_gift;
-    const [result] = await db.query(
-      `UPDATE guests SET hide_gift = ? WHERE id = ? AND side = ?`,
-      [hideGift ? 1 : 0, id, req.adminSide]
+    const [existingRows] = await db.query(
+      `SELECT id, token, attendance FROM guests WHERE id = ? AND side = ? LIMIT 1`,
+      [id, req.adminSide]
     );
 
-    if (!result.affectedRows) {
+    if (existingRows.length === 0) {
       return res.status(404).json({
         success: false,
         message: "Không tìm thấy khách mời thuộc quyền quản lý của bạn."
       });
     }
+
+    await db.query(
+      `UPDATE guests SET hide_gift = ? WHERE id = ? AND side = ?`,
+      [hideGift ? 1 : 0, id, req.adminSide]
+    );
+
+    const guestRow = existingRows[0];
+    broadcastToInvite(guestRow.token, "state", {
+      hide_gift: hideGift,
+      attendance: guestRow.attendance
+    });
+    broadcastToAdmin(req.adminSide, "guests-changed", {
+      type: "gift",
+      id,
+      hide_gift: hideGift
+    });
 
     return res.json({
       success: true,
@@ -651,17 +762,25 @@ app.delete("/api/admin/guests/:id", requireAdmin, async (req, res) => {
       });
     }
 
-    const [result] = await db.query(
-      `DELETE FROM guests WHERE id = ? AND side = ?`,
+    const [existingRows] = await db.query(
+      `SELECT id, token FROM guests WHERE id = ? AND side = ? LIMIT 1`,
       [id, req.adminSide]
     );
 
-    if (!result.affectedRows) {
+    if (existingRows.length === 0) {
       return res.status(404).json({
         success: false,
         message: "Không tìm thấy khách mời thuộc quyền quản lý của bạn."
       });
     }
+
+    await db.query(
+      `DELETE FROM guests WHERE id = ? AND side = ?`,
+      [id, req.adminSide]
+    );
+
+    broadcastToInvite(existingRows[0].token, "deleted", {});
+    broadcastToAdmin(req.adminSide, "guests-changed", { type: "delete", id });
 
     return res.json({ success: true });
   } catch (error) {
@@ -728,6 +847,9 @@ app.delete("/api/admin/wishes/:id", requireAdmin, async (req, res) => {
       });
     }
 
+    broadcastToAdmin("groom", "wishes-changed", { type: "delete", id });
+    broadcastToAdmin("bride", "wishes-changed", { type: "delete", id });
+
     return res.json({ success: true });
   } catch (error) {
     console.error("DELETE WISH ERROR:", error);
@@ -736,6 +858,12 @@ app.delete("/api/admin/wishes/:id", requireAdmin, async (req, res) => {
       message: "Không thể xóa lời chúc."
     });
   }
+});
+
+app.get("/api/admin/events", requireAdmin, (req, res) => {
+  initSseResponse(req, res);
+  registerSseClient(adminStreams, req.adminSide, req, res);
+  writeSseEvent(res, "ready", { side: req.adminSide });
 });
 
 const WISH_PAGE_SIZE = 50;
@@ -784,6 +912,30 @@ app.get("/api/invite/:token", async (req, res, next) => {
       });
     }
     return res.json(data);
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get("/api/invite/:token/events", async (req, res, next) => {
+  try {
+    const token = req.params.token;
+    const [rows] = await db.query(
+      `SELECT id, attendance, hide_gift FROM guests WHERE token = ? LIMIT 1`,
+      [token]
+    );
+    if (rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Link thiệp không tồn tại."
+      });
+    }
+    initSseResponse(req, res);
+    registerSseClient(inviteStreams, token.toLowerCase(), req, res);
+    writeSseEvent(res, "state", {
+      hide_gift: Boolean(rows[0].hide_gift),
+      attendance: rows[0].attendance
+    });
   } catch (error) {
     next(error);
   }
@@ -877,6 +1029,9 @@ app.post("/api/invite/:token/wishes", async (req, res, next) => {
       created_at: new Date()
     };
 
+    broadcastToAdmin("groom", "wishes-changed", { type: "create", id: wish.id });
+    broadcastToAdmin("bride", "wishes-changed", { type: "create", id: wish.id });
+
     return res.status(201).json({
       success: true,
       wish
@@ -899,7 +1054,7 @@ app.post("/api/invite/:token/attendance", async (req, res, next) => {
     }
 
     const [guests] = await db.query(
-      `SELECT id FROM guests WHERE token = ? LIMIT 1`,
+      `SELECT id, side, hide_gift FROM guests WHERE token = ? LIMIT 1`,
       [token]
     );
 
@@ -910,10 +1065,21 @@ app.post("/api/invite/:token/attendance", async (req, res, next) => {
       });
     }
 
+    const guest = guests[0];
     await db.query(`UPDATE guests SET attendance = ? WHERE id = ?`, [
       attendance,
-      guests[0].id
+      guest.id
     ]);
+
+    broadcastToAdmin(guest.side, "guests-changed", {
+      type: "attendance",
+      id: guest.id,
+      attendance
+    });
+    broadcastToInvite(token, "state", {
+      hide_gift: Boolean(guest.hide_gift),
+      attendance
+    });
 
     return res.json({
       success: true,
@@ -1029,6 +1195,11 @@ app.post("/api/public/register", async (req, res, next) => {
       `INSERT INTO guests (name, token, side) VALUES (?, ?, ?)`,
       [name, token, side]
     );
+
+    broadcastToAdmin(side, "guests-changed", {
+      type: "create",
+      id: result.insertId
+    });
 
     return res.status(201).json({
       success: true,

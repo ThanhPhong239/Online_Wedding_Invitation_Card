@@ -1344,6 +1344,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const actionToRun = pendingPublicAction;
         closeGuestNameModal();
         loadWishes(false);
+        connectInviteEvents();
 
         if (actionToRun?.type === "attendance") {
           confirmAttendance(actionToRun.attendance);
@@ -1382,12 +1383,97 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const giftCard = document.getElementById("card-6");
+  let inviteEventSource = null;
 
   function applyGiftVisibility(hideGift) {
     if (!giftCard) return;
     const isHidden = Boolean(hideGift);
+    const wasHidden = giftCard.hidden || giftCard.style.display === "none";
     giftCard.hidden = isHidden;
     giftCard.style.display = isHidden ? "none" : "";
+    if (!isHidden && wasHidden && doorsOpened) {
+      if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(() => checkVisibleElementsFallback());
+      } else {
+        checkVisibleElementsFallback();
+      }
+    }
+  }
+
+  function applyRealtimeInviteState(payload) {
+    if (!payload || typeof payload !== "object") return;
+    if ("hide_gift" in payload) {
+      applyGiftVisibility(payload.hide_gift);
+    }
+    if (
+      !attendanceBusy &&
+      (payload.attendance === "yes" || payload.attendance === "no") &&
+      payload.attendance !== currentAttendance
+    ) {
+      setRsvpUI(payload.attendance);
+    }
+  }
+
+  function closeInviteEvents() {
+    if (inviteEventSource) {
+      inviteEventSource.close();
+      inviteEventSource = null;
+    }
+  }
+
+  function connectInviteEvents() {
+    if (
+      typeof EventSource !== "function" ||
+      !token ||
+      !inviteLoaded ||
+      inviteInvalid ||
+      document.hidden
+    ) {
+      return;
+    }
+    if (inviteEventSource && inviteEventSource.readyState !== EventSource.CLOSED) {
+      return;
+    }
+
+    const es = new EventSource(`/api/invite/${encodeURIComponent(token)}/events`);
+    inviteEventSource = es;
+
+    es.addEventListener("state", (event) => {
+      try {
+        const payload = event.data ? JSON.parse(event.data) : null;
+        applyRealtimeInviteState(payload);
+      } catch {
+      }
+    });
+
+    es.addEventListener("deleted", () => {
+      inviteInvalid = true;
+      closeInviteEvents();
+      showFormFeedback("Link thiệp không tồn tại hoặc đã bị vô hiệu hóa.");
+    });
+
+    es.onerror = () => {
+      if (inviteInvalid || document.hidden) {
+        closeInviteEvents();
+      }
+    };
+  }
+
+  async function syncInviteStateOnce() {
+    if (!token || inviteInvalid || inviteLoading || typeof fetchWithTimeout !== "function") return;
+    try {
+      const response = await fetchWithTimeout(`/api/invite/${encodeURIComponent(token)}`);
+      if (response.status === 404) {
+        inviteInvalid = true;
+        closeInviteEvents();
+        showFormFeedback("Link thiệp không tồn tại hoặc đã bị vô hiệu hóa.");
+        return;
+      }
+      if (!response.ok) return;
+      const data = await response.json();
+      applyRealtimeInviteState(data.guest || data);
+    } catch {
+    }
   }
 
   async function loadGuest() {
@@ -1434,6 +1520,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
       acceptWishes(data, false);
+      connectInviteEvents();
     } catch (err) {
       pollFailures = Math.min(pollFailures + 1, 3);
       if (guestGreeting) guestGreeting.textContent = "Trân trọng kính mời Quý khách";
@@ -1953,16 +2040,22 @@ document.addEventListener("DOMContentLoaded", () => {
     if (document.hidden) {
       clearTimeout(pollTimer);
       pollTimer = null;
+      closeInviteEvents();
     } else {
       updateCountdown();
       schedulePoll();
       ensureAnimationLoops();
+      if (token && inviteLoaded && !inviteInvalid) {
+        syncInviteStateOnce();
+        connectInviteEvents();
+      }
     }
   });
 
   window.addEventListener("pagehide", () => {
     clearTimeout(pollTimer);
     pollTimer = null;
+    closeInviteEvents();
   });
 
   window.addEventListener(
