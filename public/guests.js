@@ -285,23 +285,102 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (eventsGrid && CONFIG.events.length) {
     eventsGrid.innerHTML = "";
-    CONFIG.events.forEach((ev) => {
-      const box = document.createElement("div");
-      box.className = "event-box";
-      box.innerHTML =
+    CONFIG.events.forEach((ev, idx) => {
+      const isBride = ev.side === "bride" || (ev.side !== "groom" && idx === 1);
+      const rawFamily = ev.family || {};
+      const family = {
+        tag: rawFamily.tag || (isBride ? "Nhà Gái" : "Nhà Trai"),
+        title: rawFamily.title || (isBride ? "Song Thân Cô Dâu" : "Song Thân Chú Rể"),
+        father: rawFamily.father || (isBride ? "Ông: (Tên Bố Cô Dâu)" : "Ông: (Tên Bố Chú Rể)"),
+        mother: rawFamily.mother || (isBride ? "Bà: (Tên Mẹ Cô Dâu)" : "Bà: (Tên Mẹ Chú Rể)"),
+        childRole: rawFamily.childRole || (isBride ? "Cô Dâu" : "Chú Rể"),
+        childName: rawFamily.childName || (isBride ? (c.brideFullName || c.brideName) : (c.groomFullName || c.groomName)),
+        note: rawFamily.note || "Trân trọng báo tin và kính mời Quý vị chung vui cùng gia đình"
+      };
+
+      const card = document.createElement("div");
+      card.className = "event-flip-card";
+
+      const inner = document.createElement("div");
+      inner.className = "event-flip-inner";
+
+      const frontFace = document.createElement("div");
+      frontFace.className = "event-box event-face event-face-front";
+      frontFace.innerHTML =
+        `<span class="event-tag">${escapeHTML(family.tag)}</span>` +
+        `<h3 class="event-name">${escapeHTML(family.title)}</h3>` +
+        `<div class="event-parents-box">` +
+          `<p class="event-parent-line">${escapeHTML(family.father)}</p>` +
+          `<p class="event-parent-line">${escapeHTML(family.mother)}</p>` +
+        `</div>` +
+        `<div class="event-child-row">` +
+          `<span class="event-child-role">${escapeHTML(family.childRole)}</span>` +
+          `<p class="event-child-name">${escapeHTML(family.childName)}</p>` +
+        `</div>` +
+        `<p class="event-address event-family-note">${escapeHTML(family.note)}</p>`;
+
+      const flipToBackBtn = document.createElement("button");
+      flipToBackBtn.type = "button";
+      flipToBackBtn.className = "btn-outline-gold event-flip-btn";
+      flipToBackBtn.textContent = "Thông Tin & Địa Điểm →";
+      flipToBackBtn.setAttribute("aria-expanded", "false");
+      frontFace.appendChild(flipToBackBtn);
+
+      const backFace = document.createElement("div");
+      backFace.className = "event-box event-face event-face-back";
+      backFace.setAttribute("aria-hidden", "true");
+      backFace.inert = true;
+      backFace.innerHTML =
         `<span class="event-tag">${escapeHTML(ev.tag)}</span>` +
         `<h3 class="event-name">${escapeHTML(ev.name)}</h3>` +
         `<span class="event-time">${escapeHTML(ev.time)}</span>` +
         `<p class="event-venue">${escapeHTML(ev.venue)}</p>` +
         `<p class="event-address">${escapeHTML(ev.address)}</p>`;
 
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "btn-outline-gold";
-      btn.textContent = "📍 Xem Bản Đồ";
-      btn.addEventListener("click", () => openMapModal(ev));
-      box.appendChild(btn);
-      eventsGrid.appendChild(box);
+      const backActions = document.createElement("div");
+      backActions.className = "event-back-actions";
+
+      const mapBtn = document.createElement("button");
+      mapBtn.type = "button";
+      mapBtn.className = "btn-outline-gold";
+      mapBtn.textContent = "📍 Xem Bản Đồ";
+      mapBtn.addEventListener("click", () => openMapModal(ev));
+
+      const flipToFrontBtn = document.createElement("button");
+      flipToFrontBtn.type = "button";
+      flipToFrontBtn.className = "event-flip-back-btn";
+      flipToFrontBtn.textContent = "← Thông Tin Gia Đình";
+      mapBtn.tabIndex = -1;
+      flipToFrontBtn.tabIndex = -1;
+
+      backActions.appendChild(mapBtn);
+      backActions.appendChild(flipToFrontBtn);
+      backFace.appendChild(backActions);
+
+      function setFlipped(flipped) {
+        card.classList.toggle("is-flipped", flipped);
+        frontFace.setAttribute("aria-hidden", flipped ? "true" : "false");
+        frontFace.inert = flipped;
+        backFace.setAttribute("aria-hidden", flipped ? "false" : "true");
+        backFace.inert = !flipped;
+        flipToBackBtn.tabIndex = flipped ? -1 : 0;
+        mapBtn.tabIndex = flipped ? 0 : -1;
+        flipToFrontBtn.tabIndex = flipped ? 0 : -1;
+        flipToBackBtn.setAttribute("aria-expanded", flipped ? "true" : "false");
+        if (flipped) {
+          flipToFrontBtn.focus({ preventScroll: true });
+        } else {
+          flipToBackBtn.focus({ preventScroll: true });
+        }
+      }
+
+      flipToBackBtn.addEventListener("click", () => setFlipped(true));
+      flipToFrontBtn.addEventListener("click", () => setFlipped(false));
+
+      inner.appendChild(frontFace);
+      inner.appendChild(backFace);
+      card.appendChild(inner);
+      eventsGrid.appendChild(card);
     });
   }
 

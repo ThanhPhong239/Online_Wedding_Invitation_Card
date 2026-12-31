@@ -74,22 +74,42 @@ window.WEDDING_CONFIG = {
 
   events: [
     {
+      side: "groom",
       tag: "Tiệc Cưới Nhà Trai",
       name: "Lễ Thành Hôn",
       time: "09:00 • Chủ Nhật, 24.01.2027",
       venue: "Tư Gia Nhà Trai",
       address: "Trân trọng đón tiếp Quý khách tại Tư gia Nhà Trai",
       mapTitle: "Tiệc Cưới Nhà Trai — Lễ Thành Hôn",
-      mapUrl: "https://maps.google.com/?q=20.5202961,106.5608902"
+      mapUrl: "https://maps.google.com/?q=20.5202961,106.5608902",
+      family: {
+        tag: "Nhà Trai",
+        title: "Bố Mẹ Chú Rể",
+        father: "Bố: Ngô Ngọc Điểu",
+        mother: "Mẹ: Tạ Thị Loan",
+        childRole: "Chú Rể",
+        childName: "Ngô Ngọc Long",
+        note: "Vọng Hải - Thái Ninh\n Tỉnh Hưng Yên"
+      }
     },
     {
+      side: "bride",
       tag: "Tiệc Cưới Nhà Gái",
       name: "Lễ Vu Quy",
       time: "10:00 • Chủ Nhật, 24.01.2027",
       venue: "Tư Gia Nhà Gái",
       address: "Trân trọng đón tiếp Quý khách tại Tư gia Nhà Gái",
       mapTitle: "Tiệc Cưới Nhà Gái — Lễ Vu Quy",
-      mapUrl: "https://maps.google.com/?q=20.4839212,106.5179081"
+      mapUrl: "https://maps.google.com/?q=20.4839212,106.5179081",
+      family: {
+        tag: "Nhà Gái",
+        title: "Bố Mẹ Cô Dâu",
+        father: "Bố: Bùi Văn Vụ",
+        mother: "Mẹ: Đinh Thị Ngân",
+        childRole: "Cô Dâu",
+        childName: "Bùi Thị Thanh Loan",
+        note: "Bắc Thịnh - Nam Thái Ninh\n Tỉnh Hưng Yên"
+      }
     }
   ],
 
