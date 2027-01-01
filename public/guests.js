@@ -295,9 +295,30 @@ document.addEventListener("DOMContentLoaded", () => {
       ? inviteSideMeta
       : (publicSide || "groom");
 
+  function applySideSectionOrder(side) {
+    if (!weddingMain) return;
+    const cardIds = side === "bride"
+      ? ["card-4", "card-6", "card-5", "card-3"]
+      : ["card-3", "card-4", "card-5", "card-6"];
+    const card7 = document.getElementById("card-7");
+    cardIds.forEach((id) => {
+      const card = document.getElementById(id);
+      if (card && card.parentNode === weddingMain) {
+        if (card7 && card7.parentNode === weddingMain) {
+          weddingMain.insertBefore(card, card7);
+        } else {
+          weddingMain.appendChild(card);
+        }
+      }
+    });
+  }
+
+  applySideSectionOrder(currentEventsSide);
+
   function renderEvents(side = currentEventsSide) {
     if (!eventsGrid || !CONFIG.events.length) return;
     currentEventsSide = side === "bride" ? "bride" : "groom";
+    applySideSectionOrder(currentEventsSide);
     const useMergedBrideLayout = currentEventsSide === "bride";
     eventsGrid.innerHTML = "";
     CONFIG.events.forEach((ev, idx) => {
