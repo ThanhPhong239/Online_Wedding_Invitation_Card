@@ -870,7 +870,7 @@ const WISH_PAGE_SIZE = 50;
 
 async function readInvitation(token, before) {
   const [rows] = await db.query(`
-    SELECT g.id, g.name, g.attendance, g.hide_gift,
+    SELECT g.id, g.name, g.side, g.attendance, g.hide_gift,
            w.id AS wish_id, w.message, w.created_at, authors.name AS author_name
     FROM guests g
     LEFT JOIN (
@@ -894,6 +894,7 @@ async function readInvitation(token, before) {
     guest: {
       id: rows[0].id,
       name: rows[0].name,
+      side: VALID_SIDES.has(rows[0].side) ? rows[0].side : "",
       attendance: rows[0].attendance,
       hide_gift: Boolean(rows[0].hide_gift)
     },
@@ -1226,7 +1227,7 @@ function escapeHtmlAttr(str) {
     .replace(/>/g, "&gt;");
 }
 
-async function sendGuestPage(req, res, guestName = "", publicSide = "", hideGift = false) {
+async function sendGuestPage(req, res, guestName = "", publicSide = "", hideGift = false, inviteSide = "") {
   try {
     const base = getRequestBaseUrl(req);
     const ogImageUrl = escapeHtmlAttr(`${base}/images/og-cover.png`);
@@ -1236,12 +1237,15 @@ async function sendGuestPage(req, res, guestName = "", publicSide = "", hideGift
     const sideMeta = VALID_SIDES.has(publicSide)
       ? `\n  <meta name="wedding-public-side" content="${escapeHtmlAttr(publicSide)}" />`
       : "";
+    const inviteSideMeta = VALID_SIDES.has(inviteSide)
+      ? `\n  <meta name="wedding-invite-side" content="${escapeHtmlAttr(inviteSide)}" />`
+      : "";
 
     html = html
       .replace(/content="\/images\/og-cover\.png"/g, `content="${ogImageUrl}"`)
       .replace(
         '<meta property="og:type" content="website" />',
-        `<meta property="og:type" content="website" />\n  <meta property="og:url" content="${ogUrl}" />${sideMeta}`
+        `<meta property="og:type" content="website" />\n  <meta property="og:url" content="${ogUrl}" />${sideMeta}${inviteSideMeta}`
       );
 
     if (hideGift) {
@@ -1287,6 +1291,7 @@ app.get([ADMIN_PATH, `${ADMIN_PATH}/`], async (req, res) => {
 
 app.get("/invite/:token", async (req, res) => {
   let guestName = "";
+  let guestSide = "";
   let hideGift = false;
   const token = req.params.token;
   if (!/^[a-f0-9]{32}$/i.test(token)) {
@@ -1294,16 +1299,17 @@ app.get("/invite/:token", async (req, res) => {
   }
   try {
     await ensureGuestsSideSchema();
-    const [rows] = await db.query(`SELECT name, hide_gift FROM guests WHERE token = ? LIMIT 1`, [token]);
+    const [rows] = await db.query(`SELECT name, side, hide_gift FROM guests WHERE token = ? LIMIT 1`, [token]);
     if (rows.length === 0) {
       return sendNotFoundPage(res);
     }
     if (rows[0].name) guestName = rows[0].name;
+    if (VALID_SIDES.has(rows[0].side)) guestSide = rows[0].side;
     hideGift = Boolean(rows[0].hide_gift);
   } catch {
 
   }
-  return sendGuestPage(req, res, guestName, "", hideGift);
+  return sendGuestPage(req, res, guestName, "", hideGift, guestSide);
 });
 
 app.get(["/groom", "/groom/"], (req, res) => {

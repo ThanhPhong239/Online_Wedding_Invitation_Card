@@ -1109,8 +1109,17 @@ img {
   transition: box-shadow 0.3s ease;
 }
 
-.event-flip-card:hover .event-box {
+.event-flip-card:hover .event-box,
+.event-box--merged:hover {
   box-shadow: 0 18px 34px -20px rgba(44, 54, 57, 0.28);
+}
+
+.event-box--merged {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.event-box--merged:hover {
+  transform: translateY(-4px);
 }
 
 .event-face {
@@ -1125,7 +1134,8 @@ img {
   pointer-events: auto;
 }
 
-.event-face-front .event-name {
+.event-face-front .event-name,
+.event-family-title {
   color: var(--burgundy);
   font-size: clamp(20px, 2.5vw, 24px);
   font-weight: 600;
@@ -1152,6 +1162,10 @@ img {
   width: 100%;
   padding: 4px 0;
   margin-bottom: 22px;
+}
+
+.event-box--merged .event-parents-box {
+  margin-bottom: 10px;
 }
 
 .event-parent-line {
@@ -1193,6 +1207,11 @@ img {
   max-width: 100%;
 }
 
+.event-box--merged .event-family-note {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
 .event-flip-btn {
   margin-top: auto;
   color: var(--burgundy);
@@ -1222,6 +1241,21 @@ img {
 .event-flip-back-btn:hover {
   color: var(--burgundy);
   background: rgba(197, 168, 128, 0.16);
+}
+
+.event-divider {
+  width: min(72%, 220px);
+  height: 1px;
+  margin: 20px auto;
+  background: linear-gradient(90deg, transparent, rgba(197, 168, 128, 0.85), transparent);
+}
+
+.event-ceremony-name {
+  margin-bottom: 12px;
+}
+
+.event-map-btn {
+  margin-top: auto;
 }
 
 .event-tag {
@@ -1263,7 +1297,8 @@ img {
   font-size: 13px;
   color: var(--text-muted);
   margin-bottom: 20px;
-  max-width: 300px;
+  max-width: 100%;
+  text-wrap: balance;
 }
 
 .btn-outline-gold {

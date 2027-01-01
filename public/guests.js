@@ -283,20 +283,67 @@ document.addEventListener("DOMContentLoaded", () => {
     document.body.classList.remove("modal-locked");
   }
 
-  if (eventsGrid && CONFIG.events.length) {
+  const inviteSideMeta = document.querySelector?.('meta[name="wedding-invite-side"]')?.getAttribute("content");
+  const sideMeta = document.querySelector?.('meta[name="wedding-public-side"]')?.getAttribute("content");
+  const pathParts = (window.location?.pathname || "/").split("/").filter(Boolean);
+  const pathSide = pathParts.length === 1 && (pathParts[0] === "groom" || pathParts[0] === "bride")
+    ? pathParts[0]
+    : null;
+  const publicSide = (sideMeta === "groom" || sideMeta === "bride") ? sideMeta : pathSide;
+  let currentEventsSide =
+    inviteSideMeta === "groom" || inviteSideMeta === "bride"
+      ? inviteSideMeta
+      : (publicSide || "groom");
+
+  function renderEvents(side = currentEventsSide) {
+    if (!eventsGrid || !CONFIG.events.length) return;
+    currentEventsSide = side === "bride" ? "bride" : "groom";
+    const useMergedBrideLayout = currentEventsSide === "bride";
     eventsGrid.innerHTML = "";
     CONFIG.events.forEach((ev, idx) => {
       const isBride = ev.side === "bride" || (ev.side !== "groom" && idx === 1);
       const rawFamily = ev.family || {};
       const family = {
         tag: rawFamily.tag || (isBride ? "Nhà Gái" : "Nhà Trai"),
-        title: rawFamily.title || (isBride ? "Song Thân Cô Dâu" : "Song Thân Chú Rể"),
+        title: rawFamily.title ? String(rawFamily.title).trim() : "",
         father: rawFamily.father || (isBride ? "Ông: (Tên Bố Cô Dâu)" : "Ông: (Tên Bố Chú Rể)"),
         mother: rawFamily.mother || (isBride ? "Bà: (Tên Mẹ Cô Dâu)" : "Bà: (Tên Mẹ Chú Rể)"),
         childRole: rawFamily.childRole || (isBride ? "Cô Dâu" : "Chú Rể"),
         childName: rawFamily.childName || (isBride ? (c.brideFullName || c.brideName) : (c.groomFullName || c.groomName)),
         note: rawFamily.note || "Trân trọng báo tin và kính mời Quý vị chung vui cùng gia đình"
       };
+
+      if (useMergedBrideLayout) {
+        const card = document.createElement("div");
+        card.className = "event-box event-box--merged";
+        const mergedTitleHTML = family.title
+          ? `<h3 class="event-name event-family-title">${escapeHTML(family.title)}</h3>`
+          : "";
+        card.innerHTML =
+          `<span class="event-tag">${escapeHTML(family.tag)}</span>` +
+          mergedTitleHTML +
+          `<div class="event-parents-box">` +
+            `<p class="event-parent-line">${escapeHTML(family.father)}</p>` +
+            `<p class="event-parent-line">${escapeHTML(family.mother)}</p>` +
+          `</div>` +
+          `<p class="event-address event-family-note">${escapeHTML(family.note)}</p>` +
+          `<div class="event-divider" aria-hidden="true"></div>` +
+          `<span class="event-tag">${escapeHTML(ev.tag)}</span>` +
+          `<h4 class="event-name event-ceremony-name">${escapeHTML(ev.name)}</h4>` +
+          `<span class="event-time">${escapeHTML(ev.time)}</span>` +
+          `<p class="event-venue">${escapeHTML(ev.venue)}</p>` +
+          `<p class="event-address">${escapeHTML(ev.address)}</p>`;
+
+        const mapBtn = document.createElement("button");
+        mapBtn.type = "button";
+        mapBtn.className = "btn-outline-gold event-map-btn";
+        mapBtn.textContent = "📍 Xem Bản Đồ";
+        mapBtn.addEventListener("click", () => openMapModal(ev));
+
+        card.appendChild(mapBtn);
+        eventsGrid.appendChild(card);
+        return;
+      }
 
       const card = document.createElement("div");
       card.className = "event-flip-card";
@@ -306,9 +353,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const frontFace = document.createElement("div");
       frontFace.className = "event-box event-face event-face-front";
+      const frontTitleHTML = family.title
+        ? `<h3 class="event-name">${escapeHTML(family.title)}</h3>`
+        : "";
       frontFace.innerHTML =
         `<span class="event-tag">${escapeHTML(family.tag)}</span>` +
-        `<h3 class="event-name">${escapeHTML(family.title)}</h3>` +
+        frontTitleHTML +
         `<div class="event-parents-box">` +
           `<p class="event-parent-line">${escapeHTML(family.father)}</p>` +
           `<p class="event-parent-line">${escapeHTML(family.mother)}</p>` +
@@ -383,6 +433,8 @@ document.addEventListener("DOMContentLoaded", () => {
       eventsGrid.appendChild(card);
     });
   }
+
+  renderEvents(currentEventsSide);
 
   const closeMapBtn = document.getElementById("closeMapModal");
   if (closeMapBtn) closeMapBtn.addEventListener("click", closeMapModal);
@@ -1045,12 +1097,6 @@ document.addEventListener("DOMContentLoaded", () => {
       : `scaleY(${progress.toFixed(3)})`;
   }
 
-  const sideMeta = document.querySelector?.('meta[name="wedding-public-side"]')?.getAttribute("content");
-  const pathParts = (window.location?.pathname || "/").split("/").filter(Boolean);
-  const pathSide = pathParts.length === 1 && (pathParts[0] === "groom" || pathParts[0] === "bride")
-    ? pathParts[0]
-    : null;
-  const publicSide = (sideMeta === "groom" || sideMeta === "bride") ? sideMeta : pathSide;
   const PUBLIC_TOKEN_KEY = publicSide
     ? `wedding_public_guest_token_${publicSide}_v1`
     : "wedding_public_guest_token_v1";
@@ -1588,6 +1634,9 @@ document.addEventListener("DOMContentLoaded", () => {
       inviteLoaded = true;
       pollFailures = 0;
       const guest = data.guest || data;
+      if ((guest?.side === "bride" || guest?.side === "groom") && guest.side !== currentEventsSide) {
+        renderEvents(guest.side);
+      }
       applyGiftVisibility(guest?.hide_gift);
 
       if (guest && guest.name) {
