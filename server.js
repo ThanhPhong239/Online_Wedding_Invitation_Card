@@ -1230,7 +1230,7 @@ function escapeHtmlAttr(str) {
 async function sendGuestPage(req, res, guestName = "", publicSide = "", hideGift = false, inviteSide = "") {
   try {
     const base = getRequestBaseUrl(req);
-    const ogImageUrl = escapeHtmlAttr(`${base}/images/og-cover.png`);
+    const ogImageUrl = escapeHtmlAttr(`${base}/images/og-cover.png?v=2`);
     const ogUrl = escapeHtmlAttr(`${base}${req.originalUrl}`);
     let html = await fs.promises.readFile(GUESTS_HTML_PATH, "utf8");
 
@@ -1242,7 +1242,7 @@ async function sendGuestPage(req, res, guestName = "", publicSide = "", hideGift
       : "";
 
     html = html
-      .replace(/content="\/images\/og-cover\.png"/g, `content="${ogImageUrl}"`)
+      .replace(/content="\/images\/og-cover\.png(?:\?[^"]*)?"/g, `content="${ogImageUrl}"`)
       .replace(
         '<meta property="og:type" content="website" />',
         `<meta property="og:type" content="website" />\n  <meta property="og:url" content="${ogUrl}" />${sideMeta}${inviteSideMeta}`
